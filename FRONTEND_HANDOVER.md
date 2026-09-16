@@ -7,6 +7,7 @@ Dokumen ini ditujukan untuk **Frontend Developer** (React / Next.js / Mobile) ag
 ## 1. Quick Info & Environment
 
 - **Base URL API**: `http://localhost:8000/api/v1` (atau URL server staging Anda)
+- **Interactive Swagger Docs**: Buka di browser `http://localhost:8000/docs` (OpenAPI interaktif bawaan FastAPI)
 - **Postman Collection Siap Import**: File [`backend/ecommerce_api_collection.json`](file:///c:/Dishub/experiment/E-Comerce%20combo/backend/ecommerce_api_collection.json)
 - **Live Interactive Demo & Tester**: Buka di browser `http://localhost:8000/demo.html`
 - **Midtrans Client Key (Frontend Snap)**: `SB-Mid-client-TESTKEY1234567890` (Sandbox)

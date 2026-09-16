@@ -1,15 +1,15 @@
-# 🛍️ E-Commerce Combo — Enterprise Decoupled E-Commerce Engine
+# 🛍️ E-Commerce Combo — High-Performance Decoupled E-Commerce Engine
 
-[![Laravel 11](https://img.shields.io/badge/Laravel-11.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)](https://laravel.com)
-[![PHP 8.4](https://img.shields.io/badge/PHP-8.4-777BB4?style=for-the-badge&logo=php&logoColor=white)](https://php.net)
-[![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![Redis 7](https://img.shields.io/badge/Redis-7.x-DC382D?style=for-the-badge&logo=redis&logoColor=white)](https://redis.io/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
+[![Python 3.14](https://img.shields.io/badge/Python-3.14-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
+[![SQLAlchemy 2.0](https://img.shields.io/badge/SQLAlchemy-2.0-D71F00?style=for-the-badge&logo=sqlalchemy&logoColor=white)](https://www.sqlalchemy.org/)
+[![PostgreSQL / SQLite](https://img.shields.io/badge/PostgreSQL%20%2F%20SQLite-Ready-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Midtrans](https://img.shields.io/badge/Midtrans-Snap%20%26%20Webhook-00828A?style=for-the-badge&logoColor=white)](https://midtrans.com)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 [![Playwright](https://img.shields.io/badge/Playwright-E2E%20Tested-2EAD33?style=for-the-badge&logo=playwright&logoColor=white)](https://playwright.dev/)
-[![Datadog APM](https://img.shields.io/badge/Datadog-APM%20Tracing-632CA6?style=for-the-badge&logo=datadog&logoColor=white)](https://www.datadoghq.com/)
+[![OpenAPI Swagger](https://img.shields.io/badge/Swagger-OpenAPI%203.0-85EA2D?style=for-the-badge&logo=swagger&logoColor=black)](http://localhost:8000/docs)
 
-> **High-Performance Decoupled E-Commerce Backend** dirancang khusus untuk menangani skenario beban tinggi (*Flash Sale*), transaksi finansial atomik anti-*race condition*, pemrosesan antrean asinkron berkecepatan tinggi, integrasi payment gateway Midtrans berstandar SHA-512, observabilitas APM Datadog, serta pengujian otomatis E2E Playwright.
+> **High-Performance Decoupled E-Commerce Backend** dibangun menggunakan **Python (FastAPI)** dan **SQLAlchemy 2.0**, dirancang khusus untuk menangani skenario beban tinggi (*Flash Sale*), transaksi finansial atomik anti-*race condition* (`with_for_update()`), dokumentasi OpenAPI/Swagger interaktif otomatis di `/docs`, integrasi payment gateway Midtrans berstandar SHA-512, serta pengujian otomatis E2E Playwright.
 
 ---
 
@@ -19,13 +19,12 @@
 - [Fitur Utama Enterprise](#-fitur-utama-enterprise)
 - [Struktur Repositori](#-struktur-repositori)
 - [Panduan Memulai Cepat (Quick Start)](#-panduan-memulai-cepat-quick-start)
-  - [Opsi 1: Menjalankan dengan Docker Compose](#opsi-1-menjalankan-dengan-docker-compose-rekomendasi)
-  - [Opsi 2: Menjalankan secara Lokal](#opsi-2-menjalankan-secara-lokal)
+  - [Opsi 1: Menjalankan secara Lokal (Virtualenv)](#opsi-1-menjalankan-secara-lokal-rekomendasi)
+  - [Opsi 2: Menjalankan dengan Docker Compose](#opsi-2-menjalankan-dengan-docker-compose)
 - [Kredensial Default (Seeder)](#-kredensial-default-seeder)
 - [Dokumentasi RESTful API (v1)](#-dokumentasi-restful-api-v1)
-- [Observabilitas & Monitoring (Datadog APM)](#-observabilitas--monitoring-datadog-apm)
 - [Pengujian Kualitas & QA](#-pengujian-kualitas--qa)
-  - [1. Backend Automated Tests (PHPUnit)](#1-backend-automated-tests-phpunit)
+  - [1. Backend Automated Tests (Pytest)](#1-backend-automated-tests-pytest)
   - [2. End-to-End Tests (Playwright)](#2-end-to-end-tests-playwright)
 - [Panduan Integrasi Frontend](#-panduan-integrasi-frontend)
 
@@ -33,59 +32,43 @@
 
 ## 🏗️ Arsitektur Sistem
 
-Sistem mengadopsi arsitektur *decoupled* yang memisahkan layer presentasi (Next.js / SPA / Mobile) dengan inti logika bisnis backend API:
+Sistem mengadopsi arsitektur *decoupled* yang memisahkan layer presentasi (Next.js / SPA / Mobile) dengan backend REST API:
 
 ```mermaid
 flowchart TD
     subgraph Client ["Client Layer"]
         Frontend["Next.js / React / Mobile App"]
         Playwright["Playwright E2E Tests"]
+        BrowserDemo["Interactive Demo (/demo.html)"]
     end
 
-    subgraph Gateway ["Reverse Proxy & Ingress"]
-        Nginx["Nginx Reverse Proxy (:8000)"]
+    subgraph AppServer ["Core Backend (Python FastAPI & Uvicorn)"]
+        Swagger["OpenAPI Swagger (/docs)"]
+        Router["REST API v1 Routers"]
+        Auth["JWT Bearer Authentication (RBAC)"]
+        Atomic["Atomic Checkout Service (Row-Level Locking)"]
+        Webhook["Midtrans Webhook Handler (SHA-512)"]
     end
 
-    subgraph AppServer ["Core Backend (Laravel 11 & PHP 8.4)"]
-        APM["Datadog APM Tracing Middleware"]
-        Router["REST API v1 Controller"]
-        Auth["Laravel Sanctum (RBAC)"]
-        Atomic["Atomic Checkout Service"]
-        Webhook["Midtrans Webhook Handler"]
-    end
-
-    subgraph DataStore ["Persistence & Cache"]
-        Postgres[("PostgreSQL 16\n(Row-Level Lock: FOR UPDATE)")]
-        RedisQueue[("Redis 7\n(Async Job Queue & Cache)")]
+    subgraph DataStore ["Persistence & Database"]
+        Database[("PostgreSQL 16 / SQLite\n(with_for_update Locking)")]
     end
 
     subgraph External ["External Services"]
         Midtrans["Midtrans Payment Gateway\n(Snap Token & SHA-512 Webhook)"]
-        Datadog["Datadog APM Agent\n(Latency & Distributed Tracing)"]
     end
 
-    subgraph Workers ["Background Workers"]
-        QueueWorker["Laravel Queue Worker\n(ProcessMidtransNotificationJob)"]
-        Scheduler["Auto Release Expired Stock Job"]
-    end
-
-    Frontend -->|HTTP / REST API| Nginx
-    Playwright -->|Automated E2E| Nginx
-    Nginx --> APM
-    APM --> Router
-    APM -.->|APM Spans & Metrics| Datadog
+    Frontend -->|HTTP / REST API| Router
+    Playwright -->|Automated E2E| Router
+    BrowserDemo -->|Live Testing Console| Router
     Router --> Auth
     Router --> Atomic
     Router --> Webhook
 
-    Atomic -->|SELECT ... FOR UPDATE| Postgres
-    Atomic -->|Generate Token| Midtrans
-    Webhook -->|Verify Signature| Midtrans
-    Webhook -->|Push Job| RedisQueue
-
-    RedisQueue --> QueueWorker
-    QueueWorker -->|Update Order & Status| Postgres
-    Scheduler -->|Return Reserved Stock| Postgres
+    Atomic -->|Row-Level Lock & Deduct| Database
+    Atomic -->|Generate Snap Token| Midtrans
+    Webhook -->|Verify Signature SHA-512| Midtrans
+    Webhook -->|Update Order & Payment Status| Database
 ```
 
 ---
@@ -94,13 +77,13 @@ flowchart TD
 
 | Fitur | Implementasi Teknis | Keuntungan Bisnis |
 |---|---|---|
-| **Anti-Overselling Concurrency** | PostgreSQL `SELECT ... FOR UPDATE` dalam blok transaksi atomik `DB::transaction`. | Menjamin stok tidak pernah minus saat ribuan pengguna berebut barang (*Flash Sale*). |
-| **Async Webhook Processing** | Notifikasi Midtrans langsung dipush ke **Redis Queue Worker** (`ProcessMidtransNotificationJob`). | Respon webhook super cepat (< 100ms) tanpa timeout dari payment gateway. |
-| **Keamanan Finansial SHA-512** | Validasi `hash('sha512', order_id + status_code + gross_amount + server_key)`. | Kebal dari manipulasi status pembayaran palsu (*tamper-proof*). |
-| **Automatic Stock Release** | Background Job melepaskan stok jika pesanan kadaluwarsa (`expired`) atau dibatalkan (`cancel`). | Stok produk otomatis kembali tersedia untuk pembeli lain tanpa intervensi manual. |
+| **Anti-Overselling Concurrency** | SQLAlchemy `with_for_update()` dalam blok transaksi atomik database. | Menjamin stok tidak pernah minus saat ribuan pengguna berebut barang (*Flash Sale*). |
+| **High-Performance Asynchronous** | Didukung ASGI **Uvicorn** dan **FastAPI** dengan non-blocking I/O. | *Throughput* tinggi dengan konsumsi memori dan latensi rendah. |
+| **Dokumentasi Otomatis** | Swagger UI (`/docs`) dan ReDoc (`/redoc`) otomatis dibuat dari skema Pydantic v2. | Tim frontend dapat melihat dan menguji endpoint langsung dari browser. |
+| **Keamanan Finansial SHA-512** | Validasi `hashlib.sha512(f"{order_id}{status_code}{gross_amount}{server_key}".encode())`. | Kebal dari manipulasi status pembayaran palsu (*tamper-proof*). |
+| **Automatic Stock Release** | Layanan pelepasan stok otomatis jika pesanan kadaluwarsa (`expired`) atau dibatalkan. | Stok produk otomatis kembali tersedia untuk pembeli lain. |
 | **Mesin Voucher & Ongkir** | Mendukung kalkulasi voucher diskon persen/nominal + estimasi ongkos kirim berbasis berat produk. | Fleksibilitas promo marketing dan akurasi biaya checkout. |
-| **Enterprise Observability** | Custom **Datadog APM Middleware** (`X-Datadog-Trace-ID`, response latency, error breakdown). | Visibilitas penuh performa API, deteksi bottleneck, dan tracing latensi real-time. |
-| **Continuous Testing Ready** | 100% lulus 10 test cases PHPUnit backend & suite Playwright E2E browser automation. | Jaminan keandalan (*zero regression*) pada setiap rilis baru. |
+| **Continuous Testing Ready** | 100% lulus tes `pytest` backend & suite Playwright E2E browser automation. | Jaminan keandalan (*zero regression*) pada setiap rilis baru. |
 
 ---
 
@@ -108,22 +91,26 @@ flowchart TD
 
 ```
 E-Commerce Combo/
-├── backend/                             # Core Backend Laravel Application
+├── backend/                             # Core Backend FastAPI Application
 │   ├── app/
-│   │   ├── Http/
-│   │   │   ├── Controllers/Api/V1/      # Auth, Catalog, Checkout, Admin, Webhook Controllers
-│   │   │   └── Middleware/              # DatadogTraceMiddleware, EnsureUserIsAdmin
-│   │   ├── Jobs/                        # ProcessMidtransNotificationJob, ReleaseExpiredOrderStockJob
-│   │   ├── Models/                      # Product, Order, OrderItem, Payment, Voucher, Category, User
-│   │   └── Services/                    # CheckoutService, MidtransService, StockService, ShippingService
-│   ├── database/
-│   │   ├── migrations/                  # Skema database relasional PostgreSQL
-│   │   └── seeders/                     # Seeder produk awal, user admin/customer, dan voucher
-│   ├── docker/                          # Konfigurasi Nginx & PHP-FPM
-│   ├── docker-compose.yml               # Multi-container orchestration (App, DB, Redis, Nginx, Worker)
-│   ├── Dockerfile                       # Production PHP 8.4-FPM container image
+│   │   ├── api/
+│   │   │   ├── deps.py                  # JWT Auth & RBAC Dependencies
+│   │   │   └── v1/
+│   │   │       ├── endpoints/           # Auth, Products, Categories, Checkout, Orders, Payments, Admin
+│   │   │       └── router.py            # API v1 Router Aggregator
+│   │   ├── core/                        # Config, Security (bcrypt/JWT), Midtrans Client
+│   │   ├── db/                          # Base, Session, Seeder otomatis
+│   │   ├── models/                      # SQLAlchemy Models (User, Category, Product, Voucher, Order, Payment)
+│   │   ├── schemas/                     # Pydantic v2 Schemas (Validation & Serialization)
+│   │   ├── services/                    # CheckoutService (Atomic), OrderService
+│   │   └── main.py                      # FastAPI App Entrypoint & Static Mounting
+│   ├── static/
+│   │   └── demo.html                    # Interactive Live Tester Console
+│   ├── tests/                           # Pytest Test Suite
+│   ├── docker-compose.yml               # Multi-container orchestration (FastAPI + PostgreSQL)
+│   ├── Dockerfile                       # Container image FastAPI
 │   ├── ecommerce_api_collection.json    # Koleksi Postman siap pakai
-│   └── tests/                           # PHPUnit Unit & Feature Test Suite
+│   └── requirements.txt                 # Dependensi Python
 ├── tests/
 │   └── ecommerce.spec.ts                # Playwright E2E automated test suite
 ├── FRONTEND_HANDOVER.md                 # Panduan lengkap serah terima integrasi Frontend
@@ -135,54 +122,54 @@ E-Commerce Combo/
 
 ## 🚀 Panduan Memulai Cepat (Quick Start)
 
-### Opsi 1: Menjalankan dengan Docker Compose (Rekomendasi)
+### Opsi 1: Menjalankan secara Lokal (Virtualenv)
 
-Jalankan seluruh ekosistem (Nginx, App, PostgreSQL, Redis, Queue Worker) hanya dengan satu perintah:
+1. Pindah ke direktori backend:
+   ```bash
+   cd backend
+   ```
 
-```bash
-# 1. Pindah ke direktori backend
-cd backend
+2. Buat dan aktifkan virtual environment (jika belum ada):
+   ```bash
+   python -m venv venv
+   # Windows:
+   .\venv\Scripts\activate
+   # Linux/macOS:
+   source venv/bin/activate
+   ```
 
-# 2. Build dan jalankan seluruh container
-docker compose up -d --build
+3. Pasang dependensi:
+   ```bash
+   pip install -r requirements.txt
+   ```
 
-# 3. Jalankan migrasi dan isi data awal (seeder)
-docker compose exec app php artisan migrate --seed
-```
+4. Jalankan server FastAPI:
+   ```bash
+   uvicorn app.main:app --reload --port 8000
+   ```
 
-Sistem akan aktif dan siap menerima request di: **`http://localhost:8000`**
+*Database SQLite dan data awal (seeder) akan dibuat secara otomatis saat server pertama kali dijalankan.*
+
+- **Interactive Swagger Docs**: `http://localhost:8000/docs`
+- **Live Demo & Tester Console**: `http://localhost:8000/demo.html`
+- **Base URL API**: `http://localhost:8000/api/v1`
 
 ---
 
-### Opsi 2: Menjalankan secara Lokal
+### Opsi 2: Menjalankan dengan Docker Compose
 
-Pastikan Anda telah menginstal **PHP 8.2+**, **Composer**, **PostgreSQL**, dan **Redis**.
+Jalankan FastAPI + PostgreSQL dalam kontainer:
 
 ```bash
 cd backend
-
-# 1. Install dependensi composer
-composer install
-
-# 2. Duplikasi file environment dan buat App Key
-copy .env.example .env
-php artisan key:generate
-
-# 3. Konfigurasi koneksi database di file .env, lalu migrasi & seeder
-php artisan migrate --seed
-
-# 4. Jalankan background worker Redis (di terminal terpisah)
-php artisan queue:work redis --tries=3
-
-# 5. Jalankan server lokal
-php artisan serve
+docker compose up -d --build
 ```
 
 ---
 
 ## 🔑 Kredensial Default (Seeder)
 
-Setelah menjalankan `php artisan migrate --seed`, data berikut siap digunakan untuk pengujian:
+Data berikut otomatis tersedia di database saat startup:
 
 ### Akun Pengguna
 | Role | Email | Password | Akses |
@@ -204,9 +191,9 @@ Semua endpoint diawali dengan prefix: **`/api/v1`**
 
 ### 1. Autentikasi (`/auth`)
 - `POST /api/v1/auth/register` — Pendaftaran customer baru
-- `POST /api/v1/auth/login` — Login & mendapatkan Bearer Token Sanctum
+- `POST /api/v1/auth/login` — Login & mendapatkan Bearer Token JWT
 - `GET  /api/v1/auth/me` — Profil user aktif (*Bearer Token required*)
-- `POST /api/v1/auth/logout` — Revoke token aktif (*Bearer Token required*)
+- `POST /api/v1/auth/logout` — Logout user (*Bearer Token required*)
 
 ### 2. Katalog Produk & Kategori
 - `GET  /api/v1/categories` — Daftar semua kategori produk
@@ -220,46 +207,37 @@ Semua endpoint diawali dengan prefix: **`/api/v1`**
 - `GET  /api/v1/orders/{orderNumber}` — Detail pesanan dan URL pembayaran (*Bearer Token required*)
 
 ### 4. Midtrans Payment Webhook
-- `POST /api/v1/payments/midtrans/notification` — Endpoint webhook resmi dari Midtrans (Validasi Signature SHA-512 & dioper ke Redis Queue)
+- `POST /api/v1/payments/midtrans/notification` — Endpoint webhook resmi dari Midtrans (Validasi Signature SHA-512)
 
 ### 5. Manajemen Admin (`/admin`)
 - `POST   /api/v1/admin/products` — Tambah produk baru (*Admin only*)
 - `PUT    /api/v1/admin/products/{id}` — Edit data/stok produk (*Admin only*)
 - `DELETE /api/v1/admin/products/{id}` — Hapus/nonaktifkan produk (*Admin only*)
 - `GET    /api/v1/admin/orders` — Monitoring seluruh pesanan (*Admin only*)
-- `PUT    /api/v1/admin/orders/{id}/status` — Update status pesanan & input nomor resi (*Admin only*)
+- `PUT    /api/v1/admin/orders/{id}/status` — Update status pesanan (*Admin only*)
 
 > 💡 **Koleksi Postman**: File siap impor tersedia di [`backend/ecommerce_api_collection.json`](file:///c:/Dishub/experiment/E-Comerce%20combo/backend/ecommerce_api_collection.json).  
-> 🌐 **Interactive Demo Sandbox**: Buka [`backend/public/demo.html`](file:///c:/Dishub/experiment/E-Comerce%20combo/backend/public/demo.html) di browser Anda untuk mencoba langsung alur catalog, login, kalkulasi ongkir, hingga checkout!
-
----
-
-## 📊 Observabilitas & Monitoring (Datadog APM)
-
-Aplikasi telah dilengkapi middleware observabilitas bawaan [`DatadogTraceMiddleware`](file:///c:/Dishub/experiment/E-Comerce%20combo/backend/app/Http/Middleware/DatadogTraceMiddleware.php):
-
-1. **Distributed Tracing Header**: Menyertakan `X-Datadog-Trace-ID` dan `X-Datadog-Span-ID` pada setiap respon HTTP untuk korelasi end-to-end.
-2. **Response Latency Metric**: Menghitung durasi eksekusi dalam milidetik (`X-Response-Time: 12.45ms`).
-3. **Automatic Error Breakdown**: Mencatat log error berskala APM saat terjadi pengecualian (*unhandled exception*) atau kegagalan transaksi.
+> 🌐 **Interactive Demo Sandbox**: Buka [`backend/static/demo.html`](file:///c:/Dishub/experiment/E-Comerce%20combo/backend/static/demo.html) di browser Anda untuk mencoba langsung alur catalog, login, kalkulasi ongkir, hingga checkout!
 
 ---
 
 ## 🧪 Pengujian Kualitas & QA
 
-### 1. Backend Automated Tests (PHPUnit)
-Memastikan integritas bisnis, penanganan konkurensi, dan validasi signature:
+### 1. Backend Automated Tests (Pytest)
+Memastikan integritas bisnis, penanganan stok atomik, autentikasi, dan validasi signature:
 
 ```bash
 cd backend
-php artisan test --testdox
+pytest -v
 ```
+
 **Hasil Uji (100% Pass):**
-- ✔️ Registrasi akun, otentikasi login, dan perlindungan route Sanctum
-- ✔️ Pencarian dan penyaringan katalog produk
-- ✔️ **Concurrency Test**: 2 transaksi bersamaan berebut stok terbatas (stok tidak minus)
-- ✔️ Validasi kedaluwarsa dan batasan minimal belanja voucher diskon
-- ✔️ Verifikasi keamanan tanda tangan SHA-512 webhook Midtrans
-- ✔️ Pelepasan stok otomatis saat pembayaran dibatalkan
+- ✔️ `test_public_catalog_products`
+- ✔️ `test_categories_endpoint`
+- ✔️ `test_auth_login_and_profile`
+- ✔️ `test_checkout_calculate`
+- ✔️ `test_checkout_execution_and_order_creation`
+- ✔️ `test_midtrans_webhook_payment_settlement`
 
 ### 2. End-to-End Tests (Playwright)
 Memastikan alur pengguna dari browser dan integritas API:
@@ -267,9 +245,6 @@ Memastikan alur pengguna dari browser dan integritas API:
 ```bash
 # Jalankan seluruh suite E2E
 npx playwright test
-
-# Tampilkan laporan visual HTML interaktif
-npx playwright show-report
 ```
 
 ---

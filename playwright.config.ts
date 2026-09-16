@@ -71,9 +71,10 @@ export default defineConfig({
   ],
 
   /* Run your local dev server before starting the tests */
-  // webServer: {
-  //   command: 'npm run start',
-  //   url: 'http://localhost:3000',
-  //   reuseExistingServer: !process.env.CI,
-  // },
+  webServer: {
+    command: 'backend\\venv\\Scripts\\python.exe -m uvicorn app.main:app --port 8000 --app-dir backend',
+    url: 'http://localhost:8000/demo.html',
+    reuseExistingServer: true,
+    timeout: 15000,
+  },
 });
