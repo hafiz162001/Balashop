@@ -1,15 +1,13 @@
 # 🛍️ E-Commerce Combo — High-Performance Decoupled E-Commerce Engine
 
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
-[![Python 3.14](https://img.shields.io/badge/Python-3.14-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
-[![SQLAlchemy 2.0](https://img.shields.io/badge/SQLAlchemy-2.0-D71F00?style=for-the-badge&logo=sqlalchemy&logoColor=white)](https://www.sqlalchemy.org/)
-[![PostgreSQL / SQLite](https://img.shields.io/badge/PostgreSQL%20%2F%20SQLite-Ready-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-20+-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![Express.js](https://img.shields.io/badge/Express.js-4.21+-000000?style=for-the-badge&logo=express&logoColor=white)](https://expressjs.com)
+[![Prisma ORM](https://img.shields.io/badge/Prisma-ORM%205.22-2D3748?style=for-the-badge&logo=prisma&logoColor=white)](https://www.prisma.io)
+[![Datadog APM](https://img.shields.io/badge/Datadog-APM%20Tracing-632CA6?style=for-the-badge&logo=datadog&logoColor=white)](https://www.datadoghq.com/)
 [![Midtrans](https://img.shields.io/badge/Midtrans-Snap%20%26%20Webhook-00828A?style=for-the-badge&logoColor=white)](https://midtrans.com)
-[![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 [![Playwright](https://img.shields.io/badge/Playwright-E2E%20Tested-2EAD33?style=for-the-badge&logo=playwright&logoColor=white)](https://playwright.dev/)
-[![OpenAPI Swagger](https://img.shields.io/badge/Swagger-OpenAPI%203.0-85EA2D?style=for-the-badge&logo=swagger&logoColor=black)](http://localhost:8000/docs)
 
-> **High-Performance Decoupled E-Commerce Backend** dibangun menggunakan **Python (FastAPI)** dan **SQLAlchemy 2.0**, dirancang khusus untuk menangani skenario beban tinggi (*Flash Sale*), transaksi finansial atomik anti-*race condition* (`with_for_update()`), dokumentasi OpenAPI/Swagger interaktif otomatis di `/docs`, integrasi payment gateway Midtrans berstandar SHA-512, serta pengujian otomatis E2E Playwright.
+> **High-Performance Decoupled E-Commerce Backend** dibangun menggunakan **JavaScript / Node.js (Express)** dan **Prisma ORM**, dirancang khusus untuk menangani skenario beban tinggi (*Flash Sale*), transaksi database atomik anti-*race condition* (`prisma.$transaction`), observabilitas realtime dengan **Datadog APM** (`dd-trace`), integrasi payment gateway Midtrans berstandar SHA-512, serta pengujian otomatis E2E Playwright.
 
 ---
 
@@ -19,13 +17,10 @@
 - [Fitur Utama Enterprise](#-fitur-utama-enterprise)
 - [Struktur Repositori](#-struktur-repositori)
 - [Panduan Memulai Cepat (Quick Start)](#-panduan-memulai-cepat-quick-start)
-  - [Opsi 1: Menjalankan secara Lokal (Virtualenv)](#opsi-1-menjalankan-secara-lokal-rekomendasi)
-  - [Opsi 2: Menjalankan dengan Docker Compose](#opsi-2-menjalankan-dengan-docker-compose)
 - [Kredensial Default (Seeder)](#-kredensial-default-seeder)
 - [Dokumentasi RESTful API (v1)](#-dokumentasi-restful-api-v1)
-- [Pengujian Kualitas & QA](#-pengujian-kualitas--qa)
-  - [1. Backend Automated Tests (Pytest)](#1-backend-automated-tests-pytest)
-  - [2. End-to-End Tests (Playwright)](#2-end-to-end-tests-playwright)
+- [Integrasi Datadog APM](#-integrasi-datadog-apm)
+- [Pengujian Kualitas & QA (Playwright)](#-pengujian-kualitas--qa-playwright)
 - [Panduan Integrasi Frontend](#-panduan-integrasi-frontend)
 
 ---
@@ -42,16 +37,20 @@ flowchart TD
         BrowserDemo["Interactive Demo (/demo.html)"]
     end
 
-    subgraph AppServer ["Core Backend (Python FastAPI & Uvicorn)"]
-        Swagger["OpenAPI Swagger (/docs)"]
+    subgraph AppServer ["Core Backend (Node.js Express)"]
+        Tracer["Datadog APM (dd-trace)"]
         Router["REST API v1 Routers"]
-        Auth["JWT Bearer Authentication (RBAC)"]
-        Atomic["Atomic Checkout Service (Row-Level Locking)"]
+        Auth["JWT Bearer Authentication & RBAC"]
+        Atomic["Atomic Checkout Service (Prisma Transaction)"]
         Webhook["Midtrans Webhook Handler (SHA-512)"]
     end
 
     subgraph DataStore ["Persistence & Database"]
-        Database[("PostgreSQL 16 / SQLite\n(with_for_update Locking)")]
+        Database[("SQLite / PostgreSQL\n(Prisma Client)")]
+    end
+
+    subgraph Observability ["Monitoring & Cloud"]
+        DatadogCloud["Datadog Software Catalog & APM Traces"]
     end
 
     subgraph External ["External Services"]
@@ -61,11 +60,13 @@ flowchart TD
     Frontend -->|HTTP / REST API| Router
     Playwright -->|Automated E2E| Router
     BrowserDemo -->|Live Testing Console| Router
+
+    Tracer -->|Auto-Traces & Metrics| DatadogCloud
     Router --> Auth
     Router --> Atomic
     Router --> Webhook
 
-    Atomic -->|Row-Level Lock & Deduct| Database
+    Atomic -->|Atomic Lock & Stock Deduct| Database
     Atomic -->|Generate Snap Token| Midtrans
     Webhook -->|Verify Signature SHA-512| Midtrans
     Webhook -->|Update Order & Payment Status| Database
@@ -77,13 +78,13 @@ flowchart TD
 
 | Fitur | Implementasi Teknis | Keuntungan Bisnis |
 |---|---|---|
-| **Anti-Overselling Concurrency** | SQLAlchemy `with_for_update()` dalam blok transaksi atomik database. | Menjamin stok tidak pernah minus saat ribuan pengguna berebut barang (*Flash Sale*). |
-| **High-Performance Asynchronous** | Didukung ASGI **Uvicorn** dan **FastAPI** dengan non-blocking I/O. | *Throughput* tinggi dengan konsumsi memori dan latensi rendah. |
-| **Dokumentasi Otomatis** | Swagger UI (`/docs`) dan ReDoc (`/redoc`) otomatis dibuat dari skema Pydantic v2. | Tim frontend dapat melihat dan menguji endpoint langsung dari browser. |
-| **Keamanan Finansial SHA-512** | Validasi `hashlib.sha512(f"{order_id}{status_code}{gross_amount}{server_key}".encode())`. | Kebal dari manipulasi status pembayaran palsu (*tamper-proof*). |
-| **Automatic Stock Release** | Layanan pelepasan stok otomatis jika pesanan kadaluwarsa (`expired`) atau dibatalkan. | Stok produk otomatis kembali tersedia untuk pembeli lain. |
-| **Mesin Voucher & Ongkir** | Mendukung kalkulasi voucher diskon persen/nominal + estimasi ongkos kirim berbasis berat produk. | Fleksibilitas promo marketing dan akurasi biaya checkout. |
-| **Continuous Testing Ready** | 100% lulus tes `pytest` backend & suite Playwright E2E browser automation. | Jaminan keandalan (*zero regression*) pada setiap rilis baru. |
+| **Anti-Overselling Concurrency** | Transaksi database atomik (`prisma.$transaction`) dengan validasi stok ketat. | Menjamin stok tidak pernah minus saat ribuan pengguna berebut barang (*Flash Sale*). |
+| **High-Performance Asynchronous** | Event loop non-blocking **Node.js** dan routing Express yang ringan. | *Throughput* tinggi dengan efisiensi memori dan latensi respon sangat rendah. |
+| **Realtime APM & Observability** | Terintegrasi paket resmi **`dd-trace` (Datadog APM)** di layer entrypoint. | Visualisasi bottleneck query, latency trace, dan auto-register ke Datadog Software Catalog. |
+| **Keamanan Finansial SHA-512** | Validasi tanda tangan: `crypto.createHash('sha512').update(orderId + statusCode + grossAmount + serverKey)`. | Kebal dari manipulasi status pembayaran palsu (*tamper-proof*). |
+| **Automatic Stock Release** | Layanan pelepasan stok otomatis jika pesanan kadaluwarsa (`expired`) atau dibatalkan. | Stok produk otomatis kembali tersedia untuk pembeli lain secara otomatis. |
+| **Mesin Voucher & Ongkir** | Kalkulasi voucher diskon persen/nominal + estimasi ongkos kirim berbasis berat dan tujuan. | Fleksibilitas promo marketing dan akurasi biaya checkout bagi pelanggan. |
+| **Continuous Testing Ready** | 100% lulus tes suite Playwright E2E browser automation & REST API testing. | Jaminan keandalan (*zero regression*) pada setiap rilis fitur baru. |
 
 ---
 
@@ -91,30 +92,41 @@ flowchart TD
 
 ```
 E-Commerce Combo/
-├── backend/                             # Core Backend FastAPI Application
-│   ├── app/
-│   │   ├── api/
-│   │   │   ├── deps.py                  # JWT Auth & RBAC Dependencies
-│   │   │   └── v1/
-│   │   │       ├── endpoints/           # Auth, Products, Categories, Checkout, Orders, Payments, Admin
-│   │   │       └── router.py            # API v1 Router Aggregator
-│   │   ├── core/                        # Config, Security (bcrypt/JWT), Midtrans Client
-│   │   ├── db/                          # Base, Session, Seeder otomatis
-│   │   ├── models/                      # SQLAlchemy Models (User, Category, Product, Voucher, Order, Payment)
-│   │   ├── schemas/                     # Pydantic v2 Schemas (Validation & Serialization)
-│   │   ├── services/                    # CheckoutService (Atomic), OrderService
-│   │   └── main.py                      # FastAPI App Entrypoint & Static Mounting
+├── backend/                             # Core Backend Node.js / Express Application
+│   ├── prisma/
+│   │   ├── schema.prisma                # Skema Database Prisma (SQLite & PostgreSQL)
+│   │   └── seed.js                      # Database Seeder (Admin, Budi, Produk, Voucher)
+│   ├── src/
+│   │   ├── api/                         # Endpoints REST API v1
+│   │   │   ├── auth.js                  # Register, Login, Profil (/me), Logout
+│   │   │   ├── products.js              # Katalog, filter harga, kategori, pagination
+│   │   │   ├── categories.js            # Daftar kategori beserta counter produk aktif
+│   │   │   ├── checkout.js              # Kalkulasi biaya dan eksekusi checkout
+│   │   │   ├── orders.js                # Histori pesanan dan detail order
+│   │   │   ├── payments.js              # Webhook Midtrans & auto-restock
+│   │   │   ├── admin.js                 # CRUD produk dan manajemen pesanan
+│   │   │   └── index.js                 # Agregator router API v1
+│   │   ├── core/
+│   │   │   ├── security.js              # Hash password bcrypt & JWT token handling
+│   │   │   └── midtrans.js              # Midtrans Snap API & verifikasi signature SHA-512
+│   │   ├── db/
+│   │   │   └── prisma.js                # Client instance Prisma
+│   │   ├── middleware/
+│   │   │   └── auth.js                  # Middleware verifikasi Bearer Token & Role Admin
+│   │   ├── services/
+│   │   │   └── checkoutService.js       # Logika atomik checkout, kalkulasi ongkir & voucher
+│   │   ├── tracer.js                    # Inisialisasi Datadog APM Tracer
+│   │   └── server.js                    # Express App Entrypoint & Static Files Hosting
 │   ├── static/
 │   │   └── demo.html                    # Interactive Live Tester Console
-│   ├── tests/                           # Pytest Test Suite
-│   ├── docker-compose.yml               # Multi-container orchestration (FastAPI + PostgreSQL)
-│   ├── Dockerfile                       # Container image FastAPI
 │   ├── ecommerce_api_collection.json    # Koleksi Postman siap pakai
-│   └── requirements.txt                 # Dependensi Python
+│   ├── .env.example                     # Contoh template konfigurasi environment
+│   └── package.json                     # Dependensi dan script Node.js backend
 ├── tests/
 │   └── ecommerce.spec.ts                # Playwright E2E automated test suite
 ├── FRONTEND_HANDOVER.md                 # Panduan lengkap serah terima integrasi Frontend
 ├── playwright.config.ts                 # Konfigurasi Playwright test runner
+├── package.json                         # Root package.json untuk script orkestrasi
 └── README.md                            # Dokumentasi utama proyek
 ```
 
@@ -122,59 +134,52 @@ E-Commerce Combo/
 
 ## 🚀 Panduan Memulai Cepat (Quick Start)
 
-### Opsi 1: Menjalankan secara Lokal (Virtualenv)
+### 1. Prasyarat
+- **Node.js** v20 atau lebih baru
+- **npm** v10 atau lebih baru
 
-1. Pindah ke direktori backend:
-   ```bash
-   cd backend
-   ```
+### 2. Instalasi & Setup Database
 
-2. Buat dan aktifkan virtual environment (jika belum ada):
-   ```bash
-   python -m venv venv
-   # Windows:
-   .\venv\Scripts\activate
-   # Linux/macOS:
-   source venv/bin/activate
-   ```
-
-3. Pasang dependensi:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-4. Jalankan server FastAPI:
-   ```bash
-   uvicorn app.main:app --reload --port 8000
-   ```
-
-*Database SQLite dan data awal (seeder) akan dibuat secara otomatis saat server pertama kali dijalankan.*
-
-- **Interactive Swagger Docs**: `http://localhost:8000/docs`
-- **Live Demo & Tester Console**: `http://localhost:8000/demo.html`
-- **Base URL API**: `http://localhost:8000/api/v1`
-
----
-
-### Opsi 2: Menjalankan dengan Docker Compose
-
-Jalankan FastAPI + PostgreSQL dalam kontainer:
+Jalankan perintah berikut di root repositori:
 
 ```bash
+# Pindah ke folder backend dan install dependensi
 cd backend
-docker compose up -d --build
+npm install
+
+# Buat tabel database dan generate Prisma client
+npx prisma db push
+
+# Isi data awal (seed)
+node prisma/seed.js
 ```
+
+### 3. Menjalankan Server
+
+Dari root direktori, Anda dapat menjalankan:
+
+```bash
+# Mode Development (auto-reload saat file berubah)
+npm run backend:dev
+
+# Atau Mode Production
+npm run backend:start
+```
+
+- **Live Demo & Tester Console**: `http://localhost:8000/demo.html`
+- **Base URL API**: `http://localhost:8000/api/v1`
+- **Root Status API**: `http://localhost:8000/`
 
 ---
 
 ## 🔑 Kredensial Default (Seeder)
 
-Data berikut otomatis tersedia di database saat startup:
+Data berikut otomatis tersedia di database saat seeding:
 
 ### Akun Pengguna
 | Role | Email | Password | Akses |
 |---|---|---|---|
-| **Admin** | `admin@ecommerce.com` | `password123` | Akses penuh dashboard admin, kelola produk & ubah resi pesanan |
+| **Admin** | `admin@ecommerce.com` | `password123` | Akses penuh dashboard admin, kelola produk & ubah status pesanan |
 | **Customer** | `customer@ecommerce.com` | `password123` | Akses katalog, keranjang belanja, checkout & histori order |
 
 ### Voucher Diskon Tersedia
@@ -196,15 +201,15 @@ Semua endpoint diawali dengan prefix: **`/api/v1`**
 - `POST /api/v1/auth/logout` — Logout user (*Bearer Token required*)
 
 ### 2. Katalog Produk & Kategori
-- `GET  /api/v1/categories` — Daftar semua kategori produk
-- `GET  /api/v1/products` — Daftar katalog produk (Filter: `search`, `category`, `min_price`, `max_price`, `sort_by`)
+- `GET  /api/v1/categories` — Daftar semua kategori produk + hitungan produk aktif
+- `GET  /api/v1/products` — Daftar katalog produk (Filter: `search`, `category`, `min_price`, `max_price`, `sort_by`, `page`, `per_page`)
 - `GET  /api/v1/products/{slug}` — Rincian produk dan status stok realtime
 
 ### 3. Checkout & Pesanan
 - `POST /api/v1/checkout/calculate` — Simulasi biaya pesanan (subtotal, diskon voucher, ongkir) tanpa menyimpan pesanan
-- `POST /api/v1/checkout` — **Pessimistic-Lock Checkout**, reservasi stok, buat order, dan generate Snap Token Midtrans (*Bearer Token required*)
+- `POST /api/v1/checkout` — **Atomic Checkout**, reservasi stok, buat order, dan generate Snap Token Midtrans (*Bearer Token required*)
 - `GET  /api/v1/orders` — Daftar riwayat pesanan pelanggan (*Bearer Token required*)
-- `GET  /api/v1/orders/{orderNumber}` — Detail pesanan dan URL pembayaran (*Bearer Token required*)
+- `GET  /api/v1/orders/{orderNumber}` — Detail pesanan dan info pembayaran (*Bearer Token required*)
 
 ### 4. Midtrans Payment Webhook
 - `POST /api/v1/payments/midtrans/notification` — Endpoint webhook resmi dari Midtrans (Validasi Signature SHA-512)
@@ -212,39 +217,49 @@ Semua endpoint diawali dengan prefix: **`/api/v1`**
 ### 5. Manajemen Admin (`/admin`)
 - `POST   /api/v1/admin/products` — Tambah produk baru (*Admin only*)
 - `PUT    /api/v1/admin/products/{id}` — Edit data/stok produk (*Admin only*)
-- `DELETE /api/v1/admin/products/{id}` — Hapus/nonaktifkan produk (*Admin only*)
+- `DELETE /api/v1/admin/products/{id}` — Nonaktifkan produk (*Admin only*)
 - `GET    /api/v1/admin/orders` — Monitoring seluruh pesanan (*Admin only*)
 - `PUT    /api/v1/admin/orders/{id}/status` — Update status pesanan (*Admin only*)
 
 > 💡 **Koleksi Postman**: File siap impor tersedia di [`backend/ecommerce_api_collection.json`](file:///c:/Dishub/experiment/E-Comerce%20combo/backend/ecommerce_api_collection.json).  
-> 🌐 **Interactive Demo Sandbox**: Buka [`backend/static/demo.html`](file:///c:/Dishub/experiment/E-Comerce%20combo/backend/static/demo.html) di browser Anda untuk mencoba langsung alur catalog, login, kalkulasi ongkir, hingga checkout!
+> 🌐 **Interactive Demo Console**: Buka [`backend/static/demo.html`](file:///c:/Dishub/experiment/E-Comerce%20combo/backend/static/demo.html) di browser Anda untuk mencoba langsung seluruh alur transaksi!
 
 ---
 
-## 🧪 Pengujian Kualitas & QA
+## 📊 Integrasi Datadog APM
 
-### 1. Backend Automated Tests (Pytest)
-Memastikan integritas bisnis, penanganan stok atomik, autentikasi, dan validasi signature:
+Backend telah dilengkapi modul instrumen `dd-trace`. Untuk menghubungkannya ke Datadog Dashboard:
+
+1. Buka file `backend/.env`.
+2. Masukkan API Key Datadog Anda:
+   ```env
+   DD_API_KEY=isi_dengan_datadog_api_key_anda
+   DD_SERVICE=ecommerce-backend
+   DD_ENV=development
+   ```
+3. Restart backend (`npm run backend:dev`).
+4. Buka menu **Software Catalog** di [Datadog Console](https://app.datadoghq.com/software), service `ecommerce-backend` akan langsung terdaftar secara otomatis beserta traces HTTP dan query Prisma.
+
+---
+
+## 🧪 Pengujian Kualitas & QA (Playwright)
+
+Untuk memastikan seluruh fungsionalitas end-to-end (katalog API, login, keranjang belanja, checkout transaksi) berjalan tanpa *flakiness*:
 
 ```bash
-cd backend
-pytest -v
+# Jalankan suite Playwright E2E dari root folder
+npm run test:e2e
+# atau
+npx playwright test
 ```
 
-**Hasil Uji (100% Pass):**
-- ✔️ `test_public_catalog_products`
-- ✔️ `test_categories_endpoint`
-- ✔️ `test_auth_login_and_profile`
-- ✔️ `test_checkout_calculate`
-- ✔️ `test_checkout_execution_and_order_creation`
-- ✔️ `test_midtrans_webhook_payment_settlement`
+**Hasil Pengujian:**
+```
+Running 2 tests using 2 workers
 
-### 2. End-to-End Tests (Playwright)
-Memastikan alur pengguna dari browser dan integritas API:
-
-```bash
-# Jalankan seluruh suite E2E
-npx playwright test
+[1/2] [chromium] › tests/ecommerce.spec.ts › Katalog API live mengembalikan daftar produk
+[2/2] [chromium] › tests/ecommerce.spec.ts › Simulasi Alur Pembelian: Buka Web Demo, Login Customer, dan Checkout
+  2 passed (2.7s)
 ```
 
 ---

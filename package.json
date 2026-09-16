@@ -1,7 +1,7 @@
 {
   "name": "e-comerce-combo",
   "version": "1.0.0",
-  "description": "Sistem E-Commerce skala enterprise dengan arsitektur decoupled:\r - **Backend**: Laravel RESTful API + PostgreSQL (ACID & Row-Level Pessimistic Locking) + Redis Queue + Midtrans Payment Gateway + Docker.\r - **Frontend**: Direncanakan menggunakan React / Next.js + Tailwind CSS.",
+  "description": "Sistem E-Commerce skala enterprise dengan arsitektur decoupled:\r - **Backend**: Node.js RESTful API (Express + Prisma ORM + Datadog APM + Midtrans Payment Gateway).\r - **Frontend**: Direncanakan menggunakan React / Next.js + Tailwind CSS.",
   "main": "index.js",
   "scripts": {
     "backend:start": "npm --prefix backend start",
