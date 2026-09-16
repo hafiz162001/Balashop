@@ -1,0 +1,23 @@
+{
+  "name": "e-comerce-combo",
+  "version": "1.0.0",
+  "description": "Sistem E-Commerce skala enterprise dengan arsitektur decoupled:\r - **Backend**: Laravel RESTful API + PostgreSQL (ACID & Row-Level Pessimistic Locking) + Redis Queue + Midtrans Payment Gateway + Docker.\r - **Frontend**: Direncanakan menggunakan React / Next.js + Tailwind CSS.",
+  "main": "index.js",
+  "scripts": {},
+  "repository": {
+    "type": "git",
+    "url": "git+https://gitlab.com/hafizachmadr/e-commerce-combo.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://gitlab.com/hafizachmadr/e-commerce-combo/issues"
+  },
+  "homepage": "https://gitlab.com/hafizachmadr/e-commerce-combo#readme",
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^22.20.3"
+  }
+}
