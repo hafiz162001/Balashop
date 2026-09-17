@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Kebijakan Jaringan Utama: Wajib HTTPS dan menolak sertifikat pengguna pihak ketiga -->
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <!-- Hanya mempercayai CA sertifikat sistem Android resmi (Anti-Sniffing Burp/Charles di User Store) -->
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <!-- Pengecualian khusus untuk IP server pengembangan lokal -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">192.168.18.90</domain>
+        <domain includeSubdomains="true">10.0.2.2</domain>
+        <domain includeSubdomains="true">localhost</domain>
+    </domain-config>
+
+    <!-- Konfigurasi ketat domain produksi e-commerce -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">e-comerce-combo.vercel.app</domain>
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>
