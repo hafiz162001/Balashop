@@ -32,3 +32,6 @@ Thumbs.db
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+.env.local
+.agents/
+skills-lock.json
