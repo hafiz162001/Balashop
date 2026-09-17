@@ -1,0 +1,54 @@
+{
+  "nav_home": "Home",
+  "nav_category": "Categories",
+  "nav_cart": "Cart",
+  "nav_orders": "Orders",
+  "nav_account": "Account",
+
+  "home_search_hint": "Search products, categories, or brands...",
+  "home_promo_tag": "SPECIAL FLASH DEAL",
+  "home_promo_headline": "Flash Sale Up to 50% Off!",
+  "home_promo_sub": "Use coupon {code} for a special discount on your purchase today.",
+  "home_claim_voucher": "Claim Voucher",
+  "home_voucher_claimed": "Voucher {code} successfully claimed!",
+  "home_no_notifications": "No new notifications.",
+
+  "category_all": "All",
+  "category_title": "Featured Categories",
+  "category_explore_title": "Explore Categories",
+  "category_products_count": "{count} Products",
+
+  "product_catalog_title": "Recommended for You",
+  "product_stock_left": "{count} left",
+  "product_buy_btn": "+ Buy",
+  "product_added_to_cart": "{name} added to cart!",
+  "product_empty_title": "No Products Found",
+  "product_empty_desc": "No products match your current search or category filter.",
+  "product_reset_filter": "Reset Filter",
+
+  "cart_title": "Shopping Cart",
+  "cart_empty_title": "Your Cart is Empty",
+  "cart_empty_desc": "Explore the catalog and add your favorite items to cart!",
+  "cart_summary_title": "Order Summary",
+  "cart_subtotal": "Subtotal",
+  "cart_checkout_btn": "Checkout Now",
+  "cart_redirect_checkout": "Redirecting to checkout...",
+
+  "orders_title": "My Transactions",
+  "orders_empty_title": "No Transactions Yet",
+  "orders_order_number": "Order No.",
+  "orders_status_pending": "Pending Payment",
+  "orders_status_paid": "Processing",
+  "orders_total": "Total Amount",
+
+  "account_title": "User Profile",
+  "account_status_member": "Premium Member",
+  "account_language": "App Language",
+  "account_language_sub": "Choose display language",
+  "account_help_center": "Help Center & Settings",
+  "account_terms": "Terms & Conditions",
+  "account_logout": "Sign Out",
+
+  "auth_login_title": "Sign In to Your Account",
+  "auth_register_title": "Create a New Account"
+}
