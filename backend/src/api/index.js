@@ -17,4 +17,22 @@ apiRouter.use('/orders', ordersRouter);
 apiRouter.use('/payments', paymentsRouter);
 apiRouter.use('/admin', adminRouter);
 
+apiRouter.get('/', (req, res) => {
+  res.json({
+    success: true,
+    message: 'E-Commerce Combo REST API v1 is online and ready.',
+    version: '1.0.0',
+    interactive_demo: '/demo.html',
+    postman_collection: '/ecommerce_api_collection.json',
+    endpoints: {
+      auth: '/api/v1/auth',
+      products: '/api/v1/products',
+      categories: '/api/v1/categories',
+      checkout: '/api/v1/checkout',
+      orders: '/api/v1/orders',
+      payments: '/api/v1/payments',
+    },
+  });
+});
+
 export default apiRouter;

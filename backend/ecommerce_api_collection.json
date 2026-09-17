@@ -1,14 +1,14 @@
 {
   "info": {
-    "name": "E-Commerce REST API (Laravel)",
+    "name": "E-Commerce Combo REST API (Node.js)",
     "_postman_id": "c846c93a-17ad-41df-8368-5943f758bbdf",
-    "description": "Koleksi API lengkap untuk frontend developer yang mencakup Autentikasi Sanctum, Katalog Produk, Kalkulasi Checkout, Pembuatan Order, dan Webhook Midtrans.",
+    "description": "Koleksi API lengkap untuk frontend developer yang mencakup Autentikasi JWT, Katalog Produk, Kalkulasi Checkout, Pembuatan Order Atomik, dan Webhook Midtrans.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://localhost:8000/api/v1",
+      "value": "http://192.168.18.90:8000/api/v1",
       "type": "string"
     },
     {
