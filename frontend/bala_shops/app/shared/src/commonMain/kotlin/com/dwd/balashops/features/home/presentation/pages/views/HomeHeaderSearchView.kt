@@ -80,8 +80,10 @@ fun HomeHeaderSearchView(
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = AppColors.Primary,
                     unfocusedBorderColor = AppColors.Border,
-                    focusedContainerColor = AppColors.Background,
-                    unfocusedContainerColor = AppColors.Background,
+                    focusedContainerColor = AppColors.SurfaceLight,
+                    unfocusedContainerColor = AppColors.SurfaceLight,
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
                 ),
                 modifier = Modifier
                     .weight(1f)
@@ -98,7 +100,7 @@ fun HomeHeaderSearchView(
                 Icon(
                     imageVector = AppIcons.Notifications,
                     contentDescription = tr("notifications_title"),
-                    tint = AppColors.TextPrimary,
+                    tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(24.dp),
                 )
             }
@@ -113,7 +115,7 @@ fun HomeHeaderSearchView(
                 Icon(
                     imageVector = AppIcons.ShoppingCart,
                     contentDescription = tr("nav_cart"),
-                    tint = AppColors.TextPrimary,
+                    tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(24.dp),
                 )
 

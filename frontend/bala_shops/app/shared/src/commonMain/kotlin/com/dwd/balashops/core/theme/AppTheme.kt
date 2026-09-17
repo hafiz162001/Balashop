@@ -53,7 +53,7 @@ private val BalaDarkColorScheme = darkColorScheme(
  */
 @Composable
 fun BalaShopsTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val colorScheme = if (darkTheme) BalaDarkColorScheme else BalaLightColorScheme

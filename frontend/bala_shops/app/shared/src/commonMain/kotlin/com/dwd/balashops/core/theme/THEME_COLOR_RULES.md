@@ -62,10 +62,16 @@ core/theme/
 4. **Harga Produk**:
    Teks harga produk pada katalog atau rincian item wajib menggunakan `AppColors.AccentDark` (`#D97706`) atau `AppColors.Primary` dengan bobot teks tebal (`FontWeight.Bold`).
 
+5. **Bilah Atas & Aksi TopBar (`HomeHeaderSearchView`)**:
+   - Permukaan header menggunakan `MaterialTheme.colorScheme.surface` (Putih pada mode terang).
+   - Ikon aksi (Lonceng Notifikasi dan Keranjang Belanja) menggunakan `tint = MaterialTheme.colorScheme.onSurface` (`#0F172A` pada mode terang) agar selalu memiliki kontras tinggi dan tidak tenggelam.
+   - Kotak pencarian menggunakan `AppColors.SurfaceLight` (`#F1F5F9`) dengan border halus untuk hierarki visual lembut.
+
 ---
 
 ## 5. Aksesibilitas & Catatan Teknis
 
-- **Kontras Teks**: Teks putih selalu dipasangkan di atas `Primary` (`#7C3AED`), `PrimaryDark` (`#6D28D9`), atau `TextPrimary` (`#0F172A`). Rasio kontras melebihi 4.5:1 (memenuhi standar WCAG AA).
-- **Dark Mode Support**: `BalaShopsTheme` telah mengonfigurasi skema gelap dengan penyesuaian kontras pada kontainer kartu dan teks.
+- **Default Tema Aplikasi**: `BalaShopsTheme(darkTheme: Boolean = false)` diatur ke Mode Terang (*Light Mode*) secara default sehingga tampilan visual utama konsisten dengan brand identity toko.
+- **Kontras Teks & Ikon**: Teks dan ikon aksi selalu merujuk ke token semantik seperti `onSurface`, memastikan keterbacaan optimal dan rasio kontras melebihi 4.5:1 (memenuhi standar WCAG AA).
 - **Konsistensi**: Seluruh komponen baru dilarang menuliskan `Color(0xFF...)` sembarangan jika warna tersebut mewakili token tema, wajib merujuk ke `AppColors` atau `MaterialTheme.colorScheme`.
+
