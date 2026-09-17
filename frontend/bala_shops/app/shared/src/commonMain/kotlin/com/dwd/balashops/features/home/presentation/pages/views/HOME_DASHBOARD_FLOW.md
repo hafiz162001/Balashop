@@ -28,3 +28,7 @@ Dokumen ini menjelaskan rancangan tata kelola antarmuka **Home Dashboard** berga
 3. **Micro-interactions:**
    - Navigasi tab bawah (*Bottom Navigation Bar*) memiliki umpan balik sentuhan (*ripple effect*) dan animasi transisi warna halus saat tab dipilih.
    - Kartu produk memiliki border halus 1dp (`#E2E8F0`) dengan elevasi lembut, mencegah tampilan kotak datar yang steril dan membosankan.
+4. **Tata Letak Responsif Simetris (Symmetrical Responsive Layout):**
+   - Menggunakan `ResponsiveContainer(maxWidth = 840.dp)` pada seluruh konten halaman dan navigasi bawah (`AppBottomNavBar`).
+   - Pada layar lebar atau desktop (fullscreen), item navigasi bawah tidak meregang tak terbatas ke ujung layar monitor, melainkan terpusat secara konsisten dan sejajar dengan batas kartu pencarian, banner promo, dan kartu katalog produk di atasnya.
+

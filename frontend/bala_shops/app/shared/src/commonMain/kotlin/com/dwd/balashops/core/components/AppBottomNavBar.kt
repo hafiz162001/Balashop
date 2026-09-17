@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dwd.balashops.core.localization.tr
@@ -58,6 +59,7 @@ enum class BottomNavTab(
 /**
  * Komponen Bottom Navigation Bar bergaya modern e-commerce (Shopee & Tokopedia).
  * Mematuhi prinsip Anti-Slop: Tidak kaku, visual focal point jelas, ripple interaction, dan badge terintegrasi.
+ * Menggunakan ResponsiveContainer agar posisinya simetris dengan kartu konten pada layar lebar / fullscreen.
  */
 @Composable
 fun AppBottomNavBar(
@@ -65,6 +67,7 @@ fun AppBottomNavBar(
     onTabSelected: (BottomNavTab) -> Unit,
     modifier: Modifier = Modifier,
     cartItemCount: Int = 2,
+    maxWidth: Dp = 840.dp,
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -81,13 +84,14 @@ fun AppBottomNavBar(
                     .background(AppColors.Border),
             )
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.SpaceAround,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            ResponsiveContainer(maxWidth = maxWidth) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceAround,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                 BottomNavTab.entries.forEach { tab ->
                     val isSelected = tab == selectedTab
 
@@ -155,4 +159,5 @@ fun AppBottomNavBar(
             }
         }
     }
+}
 }
