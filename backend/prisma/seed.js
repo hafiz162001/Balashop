@@ -19,11 +19,17 @@ export async function seedDatabase() {
         name: 'Store Administrator',
         email: 'admin@ecommerce.com',
         phoneNumber: '081299998888',
+        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200',
         role: 'admin',
         passwordHash: hashPassword('password123'),
       },
     });
     console.log('[Seed] Created Admin user');
+  } else if (!admin.avatarUrl) {
+    await prisma.user.update({
+      where: { id: admin.id },
+      data: { avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200' },
+    });
   }
 
   let customer = await prisma.user.findUnique({ where: { email: 'customer@ecommerce.com' } });
@@ -33,11 +39,17 @@ export async function seedDatabase() {
         name: 'Budi Santoso',
         email: 'customer@ecommerce.com',
         phoneNumber: '081234567890',
+        avatarUrl: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200',
         role: 'customer',
         passwordHash: hashPassword('password123'),
       },
     });
     console.log('[Seed] Created Customer Budi Santoso');
+  } else if (!customer.avatarUrl) {
+    await prisma.user.update({
+      where: { id: customer.id },
+      data: { avatarUrl: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200' },
+    });
   }
 
   // 2. Categories

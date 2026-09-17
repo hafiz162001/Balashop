@@ -14,6 +14,7 @@ model User {
   name         String
   email        String   @unique
   phoneNumber  String?  @map("phone_number")
+  avatarUrl    String?  @map("avatar_url")
   role         String   @default("customer")
   passwordHash String   @map("password_hash")
   createdAt    DateTime @default(now()) @map("created_at")

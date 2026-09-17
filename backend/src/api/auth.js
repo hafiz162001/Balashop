@@ -7,7 +7,7 @@ const router = Router();
 
 // POST /api/v1/auth/register
 router.post('/register', async (req, res) => {
-  const { name, email, password, phone_number } = req.body;
+  const { name, email, password, phone_number, avatar_url } = req.body;
 
   if (!email || !password || !name) {
     return res.status(422).json({
@@ -35,6 +35,7 @@ router.post('/register', async (req, res) => {
       name,
       email,
       phoneNumber: phone_number || null,
+      avatarUrl: avatar_url || null,
       role: 'customer',
       passwordHash: hashPassword(password),
     },
@@ -50,6 +51,7 @@ router.post('/register', async (req, res) => {
         name: user.name,
         email: user.email,
         phone_number: user.phoneNumber,
+        avatar_url: user.avatarUrl,
         role: user.role,
         created_at: user.createdAt,
       },
@@ -81,6 +83,7 @@ router.post('/login', async (req, res) => {
         name: user.name,
         email: user.email,
         phone_number: user.phoneNumber,
+        avatar_url: user.avatarUrl,
         role: user.role,
         created_at: user.createdAt,
       },
@@ -100,10 +103,46 @@ router.get('/me', authenticateToken, (req, res) => {
       name: user.name,
       email: user.email,
       phone_number: user.phoneNumber,
+      avatar_url: user.avatarUrl,
       role: user.role,
       created_at: user.createdAt,
     },
   });
+});
+
+// PUT /api/v1/auth/profile
+router.put('/profile', authenticateToken, async (req, res) => {
+  try {
+    const { name, phone_number, avatar_url } = req.body;
+    const updateData = {};
+    if (name !== undefined) updateData.name = name;
+    if (phone_number !== undefined) updateData.phoneNumber = phone_number;
+    if (avatar_url !== undefined) updateData.avatarUrl = avatar_url;
+
+    const updatedUser = await prisma.user.update({
+      where: { id: req.user.id },
+      data: updateData,
+    });
+
+    return res.json({
+      success: true,
+      message: 'Profil berhasil diperbarui.',
+      data: {
+        id: updatedUser.id,
+        name: updatedUser.name,
+        email: updatedUser.email,
+        phone_number: updatedUser.phoneNumber,
+        avatar_url: updatedUser.avatarUrl,
+        role: updatedUser.role,
+        created_at: updatedUser.createdAt,
+      },
+    });
+  } catch (err) {
+    return res.status(500).json({
+      success: false,
+      message: 'Gagal memperbarui profil: ' + err.message,
+    });
+  }
 });
 
 // POST /api/v1/auth/logout
