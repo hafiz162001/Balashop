@@ -1,0 +1,214 @@
+{
+  "info": {
+    "name": "E-Commerce Combo REST API (Node.js)",
+    "_postman_id": "c846c93a-17ad-41df-8368-5943f758bbdf",
+    "description": "Koleksi API lengkap untuk frontend developer yang mencakup Autentikasi JWT, Katalog Produk, Kalkulasi Checkout, Pembuatan Order Atomik, dan Webhook Midtrans.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://192.168.18.90:8000/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Authentication",
+      "item": [
+        {
+          "name": "Register Customer",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Budi Pratama\",\n  \"email\": \"budi@example.com\",\n  \"phone_number\": \"081234567890\",\n  \"password\": \"password123\",\n  \"password_confirmation\": \"password123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"] }
+          }
+        },
+        {
+          "name": "Login (Dapatkan Token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.data && jsonData.data.token) {",
+                  "    pm.collectionVariables.set('token', jsonData.data.token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"customer@ecommerce.com\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
+          }
+        },
+        {
+          "name": "Get Profile Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/auth/me", "host": ["{{baseUrl}}"], "path": ["auth", "me"] }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/auth/logout", "host": ["{{baseUrl}}"], "path": ["auth", "logout"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Product Catalog",
+      "item": [
+        {
+          "name": "Get Products (Katalog + Filter)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/products?search=&category=&sort_by=latest&per_page=12",
+              "host": ["{{baseUrl}}"],
+              "path": ["products"],
+              "query": [
+                { "key": "search", "value": "" },
+                { "key": "category", "value": "" },
+                { "key": "sort_by", "value": "latest" },
+                { "key": "per_page", "value": "12" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Product Detail by Slug",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/products/mechanical-keyboard-wireless-rgb",
+              "host": ["{{baseUrl}}"],
+              "path": ["products", "mechanical-keyboard-wireless-rgb"]
+            }
+          }
+        },
+        {
+          "name": "Get Categories List",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/categories", "host": ["{{baseUrl}}"], "path": ["categories"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Checkout & Orders",
+      "item": [
+        {
+          "name": "Calculate / Preview Cart",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    { \"product_id\": 1, \"quantity\": 1 },\n    { \"product_id\": 2, \"quantity\": 2 }\n  ],\n  \"city\": \"Jakarta Selatan\",\n  \"voucher_code\": \"FLASHDEAL\",\n  \"courier\": \"jne\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/checkout/calculate", "host": ["{{baseUrl}}"], "path": ["checkout", "calculate"] }
+          }
+        },
+        {
+          "name": "Execute Checkout (Kunci Stok + Generate Snap Token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    { \"product_id\": 1, \"quantity\": 1 },\n    { \"product_id\": 2, \"quantity\": 1 }\n  ],\n  \"shipping_address\": {\n    \"recipient_name\": \"Budi Santoso\",\n    \"phone\": \"08123456789\",\n    \"address_line\": \"Jl. Sudirman Kav 50\",\n    \"city\": \"Jakarta Pusat\",\n    \"postal_code\": \"10220\"\n  },\n  \"voucher_code\": \"FLASHDEAL\",\n  \"courier\": \"jne\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/checkout", "host": ["{{baseUrl}}"], "path": ["checkout"] }
+          }
+        },
+        {
+          "name": "Get User Orders History",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/orders", "host": ["{{baseUrl}}"], "path": ["orders"] }
+          }
+        },
+        {
+          "name": "Get Order Detail by Order Number",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/orders/ORD-EXAMPLE-XXXXXX", "host": ["{{baseUrl}}"], "path": ["orders", "ORD-EXAMPLE-XXXXXX"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Midtrans Webhook (Simulasi Pembayaran)",
+      "item": [
+        {
+          "name": "Simulate Payment Success (Settlement)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": \"ORD-EXAMPLE-XXXXXX\",\n  \"status_code\": \"200\",\n  \"gross_amount\": \"1000000.00\",\n  \"transaction_status\": \"settlement\",\n  \"payment_type\": \"qris\",\n  \"transaction_id\": \"sim-midtrans-123456\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/payments/midtrans/notification", "host": ["{{baseUrl}}"], "path": ["payments", "midtrans", "notification"] }
+          }
+        }
+      ]
+    }
+  ]
+}
