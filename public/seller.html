@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Seller Center — Mitra Penjual E-Commerce</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .glass-card { background: rgba(15, 23, 42, 0.75); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.08); }
+    .glass-nav { background: rgba(2, 6, 23, 0.85); backdrop-filter: blur(16px); border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+  <!-- Top Navigation -->
+  <header class="glass-nav sticky top-0 z-40 px-4 lg:px-8 py-3.5">
+    <div class="max-w-7xl mx-auto flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="h-10 w-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-400 flex items-center justify-center shadow-lg shadow-emerald-500/20 text-slate-950 font-black text-xl">
+          S
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-base text-white leading-tight">Seller Center</h1>
+            <span class="px-2 py-0.5 text-[10px] font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-full">Official Partner</span>
+          </div>
+          <p id="topStoreName" class="text-xs text-slate-400 font-medium">Memuat data toko...</p>
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-3">
+        <!-- Balance Badge -->
+        <div class="hidden sm:flex items-center gap-2 bg-slate-900/90 border border-slate-800 px-3.5 py-1.5 rounded-xl">
+          <span class="text-xs text-slate-400">Saldo Toko:</span>
+          <span id="topStoreBalance" class="text-xs font-bold text-emerald-400">Rp 0</span>
+        </div>
+
+        <!-- Switch to Customer Portal -->
+        <a href="/demo.html" class="flex items-center gap-1.5 bg-slate-800/80 hover:bg-slate-700 text-slate-200 text-xs font-medium px-3.5 py-2 rounded-xl border border-slate-700/60 transition">
+          <span>🛍️ Portal Pembeli</span>
+        </a>
+
+        <!-- User Info / Quick Logout -->
+        <div class="flex items-center gap-2 pl-2 border-l border-slate-800">
+          <img id="topSellerAvatar" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100" class="w-8 h-8 rounded-full border border-emerald-500/30 object-cover" alt="Avatar">
+          <div class="hidden md:block text-left">
+            <p id="topSellerName" class="text-xs font-semibold text-white leading-none">Rian Hendrawan</p>
+            <p id="topSellerRole" class="text-[10px] text-slate-400 mt-0.5">Mitra Penjual</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Quick Demo Login Banner (if not logged in) -->
+  <div id="authBanner" class="bg-gradient-to-r from-emerald-950/80 via-slate-900 to-indigo-950/80 border-b border-emerald-500/20 px-4 py-3">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+      <div class="flex items-center gap-2 text-emerald-300">
+        <span class="flex h-2 w-2 rounded-full bg-emerald-400 animate-ping"></span>
+        <span>Akses Cepat Pengujian: Klik tombol berikut untuk otomatis masuk sebagai <strong>Mitra Toko Tech Official</strong></span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="quickSellerLogin()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-4 py-1.5 rounded-lg shadow-md transition flex items-center gap-1.5">
+          ⚡ Login sebagai Seller Demo
+        </button>
+        <button onclick="toggleManualLoginModal()" class="text-slate-400 hover:text-slate-200 px-2 py-1">
+          Login Manual
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Container -->
+  <div class="max-w-7xl mx-auto px-4 lg:px-8 py-6 w-full flex-1 flex flex-col gap-6">
+
+    <!-- Navigation Tabs -->
+    <div class="flex overflow-x-auto gap-2 pb-1 border-b border-slate-800 text-sm font-medium scrollbar-none">
+      <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn px-4 py-2 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 flex items-center gap-2 transition">
+        📊 <span>Ringkasan Toko</span>
+      </button>
+      <button onclick="switchTab('orders')" id="tab-orders" class="tab-btn px-4 py-2 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-900 flex items-center gap-2 transition">
+        📑 <span>Pesanan Masuk</span>
+        <span id="orderBadgeCount" class="px-1.5 py-0.2 text-[11px] font-bold rounded-full bg-amber-500/20 text-amber-300">0</span>
+      </button>
+      <button onclick="switchTab('products')" id="tab-products" class="tab-btn px-4 py-2 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-900 flex items-center gap-2 transition">
+        📦 <span>Katalog Produk</span>
+      </button>
+      <button onclick="switchTab('wallet')" id="tab-wallet" class="tab-btn px-4 py-2 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-900 flex items-center gap-2 transition">
+        💰 <span>Dompet & Saldo</span>
+      </button>
+      <button onclick="switchTab('settings')" id="tab-settings" class="tab-btn px-4 py-2 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-900 flex items-center gap-2 transition">
+        ⚙️ <span>Profil Toko</span>
+      </button>
+    </div>
+
+    <!-- TAB 1: DASHBOARD -->
+    <section id="section-dashboard" class="space-y-6">
+      <!-- Welcome Hero Banner -->
+      <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900/90 to-emerald-950/40 border border-slate-800 p-6 lg:p-8">
+        <div class="relative z-10 max-w-2xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold mb-3">
+            ✨ Status Toko: Aktif & Menerima Pesanan
+          </div>
+          <h2 id="dashGreeting" class="text-2xl lg:text-3xl font-extrabold text-white tracking-tight">Selamat Datang di Seller Center</h2>
+          <p id="dashStoreDesc" class="text-sm text-slate-400 mt-2 leading-relaxed">Kelola etalase produk toko Anda, konfirmasi pesanan pelanggan, kirim resi kurir, dan pantau penghasilan secara real-time dalam satu dashboard terintegrasi.</p>
+          <div class="flex flex-wrap gap-3 mt-5">
+            <button onclick="openAddProductModal()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-4 py-2 rounded-xl text-xs transition shadow-lg shadow-emerald-500/20 flex items-center gap-2">
+              ➕ Tambah Produk Baru
+            </button>
+            <button onclick="switchTab('orders')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold px-4 py-2 rounded-xl text-xs border border-slate-700 transition flex items-center gap-2">
+              📦 Proses Pesanan Masuk
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stat Cards Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="glass-card rounded-xl p-5 relative overflow-hidden">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-medium text-slate-400">Total Omset Penjualan</p>
+            <span class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-sm font-bold">💵</span>
+          </div>
+          <p id="statRevenue" class="text-2xl font-black text-white mt-2">Rp 0</p>
+          <p class="text-[11px] text-emerald-400 mt-2 flex items-center gap-1">
+            <span>↑ Akumulasi transaksi selesai</span>
+          </p>
+        </div>
+
+        <div class="glass-card rounded-xl p-5 relative overflow-hidden">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-medium text-slate-400">Pesanan Perlu Diproses</p>
+            <span class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center text-sm font-bold">⏳</span>
+          </div>
+          <p id="statPendingOrders" class="text-2xl font-black text-amber-400 mt-2">0</p>
+          <p class="text-[11px] text-slate-400 mt-2">Perlu konfirmasi & kirim</p>
+        </div>
+
+        <div class="glass-card rounded-xl p-5 relative overflow-hidden">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-medium text-slate-400">Total Produk Aktif</p>
+            <span class="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center text-sm font-bold">📦</span>
+          </div>
+          <p id="statTotalProducts" class="text-2xl font-black text-white mt-2">0</p>
+          <p id="statLowStockNotice" class="text-[11px] text-slate-400 mt-2">0 produk stok menipis</p>
+        </div>
+
+        <div class="glass-card rounded-xl p-5 relative overflow-hidden">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-medium text-slate-400">Saldo Siap Ditarik</p>
+            <span class="w-8 h-8 rounded-lg bg-teal-500/10 text-teal-400 flex items-center justify-center text-sm font-bold">💳</span>
+          </div>
+          <p id="statBalance" class="text-2xl font-black text-emerald-400 mt-2">Rp 0</p>
+          <button onclick="switchTab('wallet')" class="text-[11px] text-teal-300 hover:underline mt-2 inline-block">
+            Ajukan Pencairan Dana →
+          </button>
+        </div>
+      </div>
+
+      <!-- Recent Orders on Dashboard -->
+      <div class="glass-card rounded-xl p-5">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="font-bold text-white text-sm">Pesanan Terbaru Masuk</h3>
+            <p class="text-xs text-slate-400">Daftar transaksi terkini yang membutuhkan tindakan penjual</p>
+          </div>
+          <button onclick="switchTab('orders')" class="text-xs font-semibold text-emerald-400 hover:underline">
+            Lihat Semua Pesanan →
+          </button>
+        </div>
+        <div id="dashRecentOrders" class="divide-y divide-slate-800">
+          <div class="py-8 text-center text-xs text-slate-500">Memuat pesanan terkini...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ORDERS FULFILLMENT -->
+    <section id="section-orders" class="space-y-4 hidden">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold text-white">Manajemen Pesanan Masuk</h2>
+          <p class="text-xs text-slate-400">Proses pesanan pelanggan, cetak resi pengiriman, dan perbarui status pengiriman barang.</p>
+        </div>
+        <!-- Status Filter Pills -->
+        <div class="flex items-center gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800 text-xs">
+          <button onclick="filterOrders('all')" id="filter-all" class="order-filter px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-bold transition">Semua</button>
+          <button onclick="filterOrders('pending')" id="filter-pending" class="order-filter px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition">Menunggu</button>
+          <button onclick="filterOrders('processing')" id="filter-processing" class="order-filter px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition">Diproses</button>
+          <button onclick="filterOrders('shipped')" id="filter-shipped" class="order-filter px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition">Dikirim</button>
+          <button onclick="filterOrders('delivered')" id="filter-delivered" class="order-filter px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition">Selesai</button>
+        </div>
+      </div>
+
+      <div id="orderListContainer" class="space-y-3">
+        <div class="glass-card rounded-xl p-8 text-center text-xs text-slate-500">Memuat pesanan toko...</div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PRODUCTS CATALOG -->
+    <section id="section-products" class="space-y-4 hidden">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold text-white">Etalase Produk Toko</h2>
+          <p class="text-xs text-slate-400">Kelola katalog produk, update harga, kelola sisa stok, atau nonaktifkan produk.</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <input type="text" id="productSearchInput" oninput="searchProducts(this.value)" placeholder="Cari nama produk..." class="bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 w-48 sm:w-64">
+          <button onclick="openAddProductModal()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs shadow-md transition flex items-center gap-1.5 whitespace-nowrap">
+            ➕ Tambah Produk
+          </button>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-xl overflow-hidden border border-slate-800">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs text-slate-300">
+            <thead class="bg-slate-900/80 text-slate-400 font-semibold border-b border-slate-800">
+              <tr>
+                <th class="p-4">Produk</th>
+                <th class="p-4">Kategori</th>
+                <th class="p-4">Harga Satuan</th>
+                <th class="p-4">Stok</th>
+                <th class="p-4">Status</th>
+                <th class="p-4 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="productsTableBody" class="divide-y divide-slate-800/60">
+              <tr><td colspan="6" class="p-8 text-center text-slate-500">Memuat daftar produk...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: WALLET & BALANCE -->
+    <section id="section-wallet" class="space-y-6 hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Balance Card -->
+        <div class="glass-card rounded-2xl p-6 relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/40">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-emerald-400 uppercase tracking-wider">Dompet Penjual</span>
+            <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Terverifikasi</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-4">Saldo Penjualan Siap Cair</p>
+          <p id="walletBalanceDisplay" class="text-3xl font-black text-white mt-1">Rp 0</p>
+          <div class="mt-6 pt-6 border-t border-slate-800 flex flex-col gap-2.5">
+            <button onclick="openWithdrawModal()" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2.5 rounded-xl text-xs transition shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2">
+              🏦 Tarik Saldo ke Rekening Bank
+            </button>
+            <p class="text-[10px] text-slate-400 text-center">Dana ditransfer ke rekening bank terdaftar dalam waktu 1x24 jam.</p>
+          </div>
+        </div>
+
+        <!-- Bank Account Information -->
+        <div class="glass-card rounded-2xl p-6 lg:col-span-2">
+          <h3 class="font-bold text-white text-sm">Rekening Pencairan Dana Terdaftar</h3>
+          <p class="text-xs text-slate-400 mt-1">Hasil penjualan barang akan dicairkan ke rekening resmi toko ini.</p>
+          
+          <div class="mt-4 p-4 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-lg bg-blue-600/20 text-blue-400 flex items-center justify-center font-black text-xs border border-blue-500/30">
+                BCA
+              </div>
+              <div>
+                <p class="text-xs font-bold text-white">Bank Central Asia (BCA)</p>
+                <p class="text-[11px] text-slate-400 font-mono">8820-9912-3401 • a.n. Rian Hendrawan</p>
+              </div>
+            </div>
+            <span class="text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-md">Utama</span>
+          </div>
+
+          <div class="mt-6">
+            <h4 class="font-bold text-xs text-white">Riwayat Mutasi Saldo Terakhir</h4>
+            <div class="mt-2 divide-y divide-slate-800/80 text-xs">
+              <div class="py-2.5 flex items-center justify-between">
+                <div>
+                  <p class="font-medium text-slate-200">Hasil Penjualan Pesanan ORD-1726001</p>
+                  <p class="text-[10px] text-slate-400">18 Sep 2026, 11:20 WIB</p>
+                </div>
+                <span class="font-bold text-emerald-400">+Rp 950.000</span>
+              </div>
+              <div class="py-2.5 flex items-center justify-between">
+                <div>
+                  <p class="font-medium text-slate-200">Hasil Penjualan Pesanan ORD-1725902</p>
+                  <p class="text-[10px] text-slate-400">17 Sep 2026, 16:45 WIB</p>
+                </div>
+                <span class="font-bold text-emerald-400">+Rp 1.500.000</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: STORE PROFILE & SETTINGS -->
+    <section id="section-settings" class="space-y-6 hidden">
+      <div class="glass-card rounded-2xl p-6 max-w-3xl">
+        <h2 class="text-lg font-bold text-white">Profil & Lokasi Asal Toko</h2>
+        <p class="text-xs text-slate-400 mt-1">Data lokasi asal digunakan oleh sistem untuk menghitung ongkos kirim kurir pembeli secara akurat.</p>
+        
+        <form onsubmit="saveStoreSettings(event)" class="mt-6 space-y-4 text-xs">
+          <div>
+            <label class="block font-medium text-slate-300 mb-1.5">Nama Toko Resmi</label>
+            <input type="text" id="settingStoreName" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+          </div>
+          <div>
+            <label class="block font-medium text-slate-300 mb-1.5">Deskripsi / Slogan Toko</label>
+            <textarea id="settingStoreDesc" rows="3" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-emerald-500"></textarea>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-medium text-slate-300 mb-1.5">Kota Asal Pengiriman (Kurir)</label>
+              <input type="text" id="settingOriginCity" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+            </div>
+            <div>
+              <label class="block font-medium text-slate-300 mb-1.5">URL Logo Toko</label>
+              <input type="text" id="settingLogoUrl" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+            </div>
+          </div>
+          <div>
+            <label class="block font-medium text-slate-300 mb-1.5">Alamat Lengkap Gudang / Toko</label>
+            <textarea id="settingAddress" rows="2" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-emerald-500"></textarea>
+          </div>
+          <div class="pt-2">
+            <button type="submit" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-5 py-2.5 rounded-xl transition">
+              💾 Simpan Perubahan Profil
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- MODAL: Tambah Produk Baru -->
+  <div id="addProductModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="glass-card bg-slate-900 rounded-2xl border border-slate-700 w-full max-w-lg p-6 overflow-y-auto max-h-[90vh]">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <h3 class="font-bold text-white text-base">➕ Tambah Produk ke Etalase Toko</h3>
+        <button onclick="closeAddProductModal()" class="text-slate-400 hover:text-white text-lg font-bold">&times;</button>
+      </div>
+      <form onsubmit="submitNewProduct(event)" class="mt-4 space-y-3.5 text-xs">
+        <div>
+          <label class="block font-medium text-slate-300 mb-1">Nama Produk *</label>
+          <input type="text" id="newProdName" required placeholder="Contoh: Mechanical Keyboard RGB Gaming" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-medium text-slate-300 mb-1">Harga (Rp) *</label>
+            <input type="number" id="newProdPrice" required placeholder="Contoh: 750000" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+          </div>
+          <div>
+            <label class="block font-medium text-slate-300 mb-1">Stok Tersedia *</label>
+            <input type="number" id="newProdStock" required placeholder="Contoh: 25" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-medium text-slate-300 mb-1">Kategori</label>
+            <select id="newProdCategory" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+              <option value="1">Elektronik & Gadget</option>
+              <option value="2">Fashion Pria & Wanita</option>
+              <option value="3">Audio & Aksesoris</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-medium text-slate-300 mb-1">Berat Produk (Gram)</label>
+            <input type="number" id="newProdWeight" value="500" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+          </div>
+        </div>
+        <div>
+          <label class="block font-medium text-slate-300 mb-1">URL Gambar Produk</label>
+          <input type="url" id="newProdImage" placeholder="https://images.unsplash.com/photo-..." value="https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=800" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+        </div>
+        <div>
+          <label class="block font-medium text-slate-300 mb-1">Deskripsi Produk</label>
+          <textarea id="newProdDesc" rows="3" placeholder="Jelaskan spesifikasi, fitur unggulan, dan garansi..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-emerald-500"></textarea>
+        </div>
+        <div class="pt-3 flex justify-end gap-2 border-t border-slate-800">
+          <button type="button" onclick="closeAddProductModal()" class="px-4 py-2 rounded-xl text-slate-400 hover:text-white">Batal</button>
+          <button type="submit" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-5 py-2 rounded-xl transition">
+            🚀 Tayangkan Produk
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Input Resi Pengiriman -->
+  <div id="shippingModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="glass-card bg-slate-900 rounded-2xl border border-slate-700 w-full max-w-md p-6">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <h3 class="font-bold text-white text-sm">🚚 Input Resi & Kirim Paket</h3>
+        <button onclick="closeShippingModal()" class="text-slate-400 hover:text-white text-lg font-bold">&times;</button>
+      </div>
+      <form onsubmit="submitShippingOrder(event)" class="mt-4 space-y-3.5 text-xs">
+        <input type="hidden" id="shipOrderId">
+        <div>
+          <label class="block font-medium text-slate-300 mb-1">Pilih Jasa Kurir Ekspedisi</label>
+          <select id="shipCourierName" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+            <option value="JNE Regular">JNE (Reguler / YES)</option>
+            <option value="J&T Express">J&T Express</option>
+            <option value="SiCepat Reguler">SiCepat Halu / Reg</option>
+            <option value="GoSend Instant">GoSend Instant</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-medium text-slate-300 mb-1">Nomor Resi / AWB Tracking *</label>
+          <input type="text" id="shipTrackingNumber" required placeholder="Contoh: JNE8829103984" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white font-mono focus:outline-none focus:border-emerald-500">
+        </div>
+        <div class="pt-3 flex justify-end gap-2 border-t border-slate-800">
+          <button type="button" onclick="closeShippingModal()" class="px-4 py-2 rounded-xl text-slate-400 hover:text-white">Batal</button>
+          <button type="submit" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-5 py-2 rounded-xl transition">
+            Kirim Sekarang
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Tarik Saldo -->
+  <div id="withdrawModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="glass-card bg-slate-900 rounded-2xl border border-slate-700 w-full max-w-md p-6">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <h3 class="font-bold text-white text-sm">🏦 Ajukan Penarikan Saldo Toko</h3>
+        <button onclick="closeWithdrawModal()" class="text-slate-400 hover:text-white text-lg font-bold">&times;</button>
+      </div>
+      <form onsubmit="submitWithdraw(event)" class="mt-4 space-y-3.5 text-xs">
+        <div>
+          <label class="block font-medium text-slate-300 mb-1">Nominal Penarikan (Rp) *</label>
+          <input type="number" id="withdrawAmount" required placeholder="Contoh: 500000" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+          <p class="text-[11px] text-slate-400 mt-1">Saldo saat ini: <span id="modalMaxBalance" class="text-emerald-400 font-bold">Rp 0</span></p>
+        </div>
+        <div>
+          <label class="block font-medium text-slate-300 mb-1">Transfer ke Rekening</label>
+          <input type="text" readonly value="BCA - 8820-9912-3401 (Rian Hendrawan)" class="w-full bg-slate-950/50 border border-slate-800 rounded-xl px-3.5 py-2.5 text-slate-400">
+        </div>
+        <div class="pt-3 flex justify-end gap-2 border-t border-slate-800">
+          <button type="button" onclick="closeWithdrawModal()" class="px-4 py-2 rounded-xl text-slate-400 hover:text-white">Batal</button>
+          <button type="submit" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-5 py-2 rounded-xl transition">
+            Konfirmasi Tarik Dana
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-emerald-500 text-slate-950 font-semibold px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2 text-xs">
+    <span id="toastIcon">✓</span>
+    <span id="toastMsg">Operasi berhasil.</span>
+  </div>
+
+  <script>
+    const API_BASE = '/api/v1';
+    let currentToken = localStorage.getItem('seller_token') || '';
+    let storeData = null;
+    let allOrders = [];
+    let allProducts = [];
+    let activeFilter = 'all';
+
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMsg');
+      const toastIcon = document.getElementById('toastIcon');
+      toast.className = `fixed bottom-5 right-5 z-50 transform translate-y-0 opacity-100 transition-all duration-300 font-semibold px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2 text-xs ${isError ? 'bg-rose-500 text-white' : 'bg-emerald-500 text-slate-950'}`;
+      toastIcon.textContent = isError ? '✕' : '✓';
+      toastMsg.textContent = msg;
+      setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 3500);
+    }
+
+    async function quickSellerLogin() {
+      try {
+        const res = await fetch(`${API_BASE}/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: 'seller@ecommerce.com', password: 'password123' })
+        });
+        const data = await res.json();
+        if (data.success && data.data && data.data.token) {
+          currentToken = data.data.token;
+          localStorage.setItem('seller_token', currentToken);
+          document.getElementById('authBanner').classList.add('hidden');
+          showToast('Login berhasil sebagai Toko Tech Official');
+          initSellerApp();
+        } else {
+          showToast(data.message || 'Login gagal', true);
+        }
+      } catch (err) {
+        showToast('Koneksi ke server gagal: ' + err.message, true);
+      }
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-emerald-500/10', 'text-emerald-400', 'border', 'border-emerald-500/30');
+        btn.classList.add('text-slate-400');
+      });
+      const activeBtn = document.getElementById(`tab-${tabName}`);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-emerald-500/10', 'text-emerald-400', 'border', 'border-emerald-500/30');
+        activeBtn.classList.remove('text-slate-400');
+      }
+
+      ['dashboard', 'orders', 'products', 'wallet', 'settings'].forEach(section => {
+        const el = document.getElementById(`section-${section}`);
+        if (el) {
+          if (section === tabName) {
+            el.classList.remove('hidden');
+          } else {
+            el.classList.add('hidden');
+          }
+        }
+      });
+    }
+
+    async function authFetch(url, options = {}) {
+      if (!currentToken) {
+        await quickSellerLogin();
+      }
+      const headers = options.headers || {};
+      headers['Authorization'] = `Bearer ${currentToken}`;
+      headers['Content-Type'] = 'application/json';
+      return fetch(url, { ...options, headers });
+    }
+
+    async function loadDashboard() {
+      try {
+        const res = await authFetch(`${API_BASE}/seller/dashboard`);
+        const json = await res.json();
+        if (!json.success) return;
+        const d = json.data;
+
+        document.getElementById('statRevenue').textContent = `Rp ${Number(d.total_revenue || 0).toLocaleString('id-ID')}`;
+        document.getElementById('statPendingOrders').textContent = d.orders_pending || 0;
+        document.getElementById('statTotalProducts').textContent = d.total_products || 0;
+        document.getElementById('statLowStockNotice').textContent = `${d.low_stock_products || 0} produk stok menipis`;
+        document.getElementById('statBalance').textContent = `Rp ${Number(d.balance || 0).toLocaleString('id-ID')}`;
+        document.getElementById('topStoreBalance').textContent = `Rp ${Number(d.balance || 0).toLocaleString('id-ID')}`;
+        document.getElementById('walletBalanceDisplay').textContent = `Rp ${Number(d.balance || 0).toLocaleString('id-ID')}`;
+        document.getElementById('modalMaxBalance').textContent = `Rp ${Number(d.balance || 0).toLocaleString('id-ID')}`;
+        document.getElementById('orderBadgeCount').textContent = d.orders_pending || 0;
+
+        renderRecentOrders(d.recent_orders || []);
+      } catch (e) {
+        console.error('Error loading dashboard:', e);
+      }
+    }
+
+    function renderRecentOrders(orders) {
+      const container = document.getElementById('dashRecentOrders');
+      if (!orders.length) {
+        container.innerHTML = '<div class="py-6 text-center text-xs text-slate-500">Belum ada pesanan masuk saat ini.</div>';
+        return;
+      }
+      container.innerHTML = orders.map(ord => `
+        <div class="py-3 flex items-center justify-between text-xs">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-white">${ord.order_number}</span>
+              <span class="px-2 py-0.5 rounded text-[10px] font-semibold ${getStatusBadgeClass(ord.status)}">${ord.status.toUpperCase()}</span>
+            </div>
+            <p class="text-slate-400 text-[11px] mt-0.5">Total: Rp ${Number(ord.total_amount).toLocaleString('id-ID')} • ${ord.items.length} Barang</p>
+          </div>
+          <button onclick="switchTab('orders')" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs">
+            Kelola →
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function getStatusBadgeClass(status) {
+      switch(status) {
+        case 'pending': return 'bg-amber-500/10 text-amber-400 border border-amber-500/20';
+        case 'processing': return 'bg-blue-500/10 text-blue-400 border border-blue-500/20';
+        case 'shipped': return 'bg-purple-500/10 text-purple-400 border border-purple-500/20';
+        case 'delivered':
+        case 'completed': return 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+        default: return 'bg-slate-700 text-slate-300';
+      }
+    }
+
+    async function loadProducts() {
+      try {
+        const res = await authFetch(`${API_BASE}/seller/products`);
+        const json = await res.json();
+        if (!json.success) return;
+        allProducts = json.data || [];
+        renderProductsTable(allProducts);
+      } catch (e) {
+        console.error('Error loading products:', e);
+      }
+    }
+
+    function renderProductsTable(products) {
+      const tbody = document.getElementById('productsTableBody');
+      if (!products.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="p-8 text-center text-slate-500">Belum ada produk di etalase toko.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = products.map(p => {
+        const img = p.images && p.images[0] ? p.images[0] : 'https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=100';
+        return `
+          <tr class="hover:bg-slate-900/40 transition">
+            <td class="p-4 flex items-center gap-3">
+              <img src="${img}" class="w-10 h-10 rounded-lg object-cover bg-slate-800 border border-slate-700" alt="${p.name}">
+              <div>
+                <p class="font-bold text-white">${p.name}</p>
+                <p class="text-[10px] text-slate-400">SKU/Slug: ${p.slug}</p>
+              </div>
+            </td>
+            <td class="p-4 text-slate-300">${p.category_name || '-'}</td>
+            <td class="p-4 font-semibold text-emerald-400">Rp ${Number(p.price).toLocaleString('id-ID')}</td>
+            <td class="p-4 font-semibold ${p.stock <= 5 ? 'text-rose-400' : 'text-slate-200'}">${p.stock} unit</td>
+            <td class="p-4">
+              <span class="px-2 py-0.5 rounded text-[10px] font-semibold ${p.is_active ? 'bg-emerald-500/10 text-emerald-400' : 'bg-slate-700 text-slate-400'}">
+                ${p.is_active ? 'Aktif' : 'Nonaktif'}
+              </span>
+            </td>
+            <td class="p-4 text-right">
+              <button onclick="toggleProductStatus(${p.id}, ${!p.is_active})" class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+                ${p.is_active ? 'Nonaktifkan' : 'Aktifkan'}
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function searchProducts(query) {
+      const q = (query || '').toLowerCase();
+      const filtered = allProducts.filter(p => p.name.toLowerCase().includes(q) || p.slug.toLowerCase().includes(q));
+      renderProductsTable(filtered);
+    }
+
+    async function toggleProductStatus(id, newStatus) {
+      try {
+        const res = await authFetch(`${API_BASE}/seller/products/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify({ is_active: newStatus })
+        });
+        const json = await res.json();
+        if (json.success) {
+          showToast(json.message);
+          loadProducts();
+          loadDashboard();
+        } else {
+          showToast(json.message, true);
+        }
+      } catch (e) {
+        showToast('Gagal mengubah status: ' + e.message, true);
+      }
+    }
+
+    async function loadOrders() {
+      try {
+        const res = await authFetch(`${API_BASE}/seller/orders`);
+        const json = await res.json();
+        if (!json.success) return;
+        allOrders = json.data || [];
+        renderOrdersList();
+      } catch (e) {
+        console.error('Error loading orders:', e);
+      }
+    }
+
+    function filterOrders(status) {
+      activeFilter = status;
+      document.querySelectorAll('.order-filter').forEach(btn => {
+        btn.className = 'order-filter px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition';
+      });
+      const active = document.getElementById(`filter-${status}`);
+      if (active) {
+        active.className = 'order-filter px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-bold transition';
+      }
+      renderOrdersList();
+    }
+
+    function renderOrdersList() {
+      const container = document.getElementById('orderListContainer');
+      const filtered = activeFilter === 'all' ? allOrders : allOrders.filter(o => o.status === activeFilter);
+
+      if (!filtered.length) {
+        container.innerHTML = '<div class="glass-card rounded-xl p-8 text-center text-xs text-slate-500">Tidak ada pesanan dengan status ini.</div>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(ord => {
+        const address = ord.shipping_address || {};
+        const recipient = address.recipient_name || ord.customer?.name || 'Pelanggan';
+        const fullAddr = address.full_address || address.address || 'Jakarta, Indonesia';
+        const courier = ord.courier || 'Kurir Standar';
+
+        return `
+          <div class="glass-card rounded-2xl p-5 border border-slate-800 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-800/80 gap-2">
+              <div class="flex items-center gap-2">
+                <span class="font-mono font-bold text-white text-sm">${ord.order_number}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${getStatusBadgeClass(ord.status)}">${ord.status.toUpperCase()}</span>
+                <span class="text-xs text-slate-400">• ${new Date(ord.created_at).toLocaleDateString('id-ID')}</span>
+              </div>
+              <div class="text-xs font-semibold text-emerald-400">
+                Total Belanja: Rp ${Number(ord.total_amount).toLocaleString('id-ID')}
+              </div>
+            </div>
+
+            <!-- Items -->
+            <div class="space-y-2 text-xs">
+              ${(ord.store_items || ord.items || []).map(it => `
+                <div class="flex items-center justify-between bg-slate-900/50 p-2.5 rounded-xl">
+                  <div class="flex items-center gap-2">
+                    <span class="w-6 h-6 rounded bg-slate-800 text-slate-300 flex items-center justify-center text-[10px] font-bold">${it.quantity}x</span>
+                    <span class="font-medium text-white">${it.product_name}</span>
+                  </div>
+                  <span class="font-semibold text-slate-300">Rp ${Number(it.subtotal).toLocaleString('id-ID')}</span>
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- Customer & Shipping Detail -->
+            <div class="flex flex-col sm:flex-row justify-between text-[11px] text-slate-400 pt-2 border-t border-slate-800/60 gap-2">
+              <div>
+                <p class="font-medium text-slate-300">📍 Penerima: <span class="text-white">${recipient}</span></p>
+                <p class="text-slate-400 mt-0.5">${fullAddr}</p>
+              </div>
+              <div>
+                <p class="font-medium text-slate-300">🚚 Kurir: <span class="text-white">${courier}</span></p>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800/60">
+              ${ord.status === 'pending' ? `
+                <button onclick="processOrder(${ord.id})" class="bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs px-4 py-1.5 rounded-xl transition">
+                  ✓ Terima & Proses Pesanan
+                </button>
+              ` : ''}
+
+              ${ord.status === 'processing' || ord.status === 'pending' ? `
+                <button onclick="openShippingModal(${ord.id})" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs px-4 py-1.5 rounded-xl transition flex items-center gap-1">
+                  🚚 Kirim & Masukkan Resi
+                </button>
+              ` : ''}
+
+              ${ord.status === 'shipped' ? `
+                <span class="text-xs text-purple-400 font-medium">Paket Sedang Dikirimkan Kurir</span>
+              ` : ''}
+
+              ${ord.status === 'delivered' ? `
+                <span class="text-xs text-emerald-400 font-medium">✓ Selesai & Dana Telah Diteruskan ke Saldo</span>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function processOrder(orderId) {
+      try {
+        const res = await authFetch(`${API_BASE}/seller/orders/${orderId}/process`, { method: 'PUT' });
+        const json = await res.json();
+        if (json.success) {
+          showToast(json.message);
+          loadOrders();
+          loadDashboard();
+        } else {
+          showToast(json.message, true);
+        }
+      } catch (e) {
+        showToast('Gagal memproses pesanan: ' + e.message, true);
+      }
+    }
+
+    function openShippingModal(orderId) {
+      document.getElementById('shipOrderId').value = orderId;
+      document.getElementById('shipTrackingNumber').value = 'JNE-' + Math.floor(10000000 + Math.random() * 90000000);
+      document.getElementById('shippingModal').classList.remove('hidden');
+      document.getElementById('shippingModal').classList.add('flex');
+    }
+
+    function closeShippingModal() {
+      document.getElementById('shippingModal').classList.add('hidden');
+      document.getElementById('shippingModal').classList.remove('flex');
+    }
+
+    async function submitShippingOrder(e) {
+      e.preventDefault();
+      const orderId = document.getElementById('shipOrderId').value;
+      const courier = document.getElementById('shipCourierName').value;
+      const trackingNumber = document.getElementById('shipTrackingNumber').value;
+
+      try {
+        const res = await authFetch(`${API_BASE}/seller/orders/${orderId}/ship`, {
+          method: 'PUT',
+          body: JSON.stringify({ courier, tracking_number: trackingNumber })
+        });
+        const json = await res.json();
+        if (json.success) {
+          showToast(json.message);
+          closeShippingModal();
+          loadOrders();
+          loadDashboard();
+        } else {
+          showToast(json.message, true);
+        }
+      } catch (err) {
+        showToast('Gagal mengirimkan resi: ' + err.message, true);
+      }
+    }
+
+    // Modal Add Product
+    function openAddProductModal() {
+      document.getElementById('addProductModal').classList.remove('hidden');
+      document.getElementById('addProductModal').classList.add('flex');
+    }
+
+    function closeAddProductModal() {
+      document.getElementById('addProductModal').classList.add('hidden');
+      document.getElementById('addProductModal').classList.remove('flex');
+    }
+
+    async function submitNewProduct(e) {
+      e.preventDefault();
+      const name = document.getElementById('newProdName').value;
+      const price = parseFloat(document.getElementById('newProdPrice').value);
+      const stock = parseInt(document.getElementById('newProdStock').value, 10);
+      const categoryId = parseInt(document.getElementById('newProdCategory').value, 10);
+      const weightGrams = parseInt(document.getElementById('newProdWeight').value, 10) || 500;
+      const img = document.getElementById('newProdImage').value;
+      const desc = document.getElementById('newProdDesc').value;
+
+      try {
+        const res = await authFetch(`${API_BASE}/seller/products`, {
+          method: 'POST',
+          body: JSON.stringify({
+            name,
+            price,
+            stock,
+            category_id: categoryId,
+            weight_grams: weightGrams,
+            images: [img],
+            description: desc,
+          })
+        });
+        const json = await res.json();
+        if (json.success) {
+          showToast('Produk berhasil ditambahkan ke etalase toko!');
+          closeAddProductModal();
+          loadProducts();
+          loadDashboard();
+          switchTab('products');
+        } else {
+          showToast(json.message, true);
+        }
+      } catch (err) {
+        showToast('Gagal menambahkan produk: ' + err.message, true);
+      }
+    }
+
+    // Modal Withdraw
+    function openWithdrawModal() {
+      document.getElementById('withdrawModal').classList.remove('hidden');
+      document.getElementById('withdrawModal').classList.add('flex');
+    }
+
+    function closeWithdrawModal() {
+      document.getElementById('withdrawModal').classList.add('hidden');
+      document.getElementById('withdrawModal').classList.remove('flex');
+    }
+
+    async function submitWithdraw(e) {
+      e.preventDefault();
+      const amount = parseFloat(document.getElementById('withdrawAmount').value);
+      try {
+        const res = await authFetch(`${API_BASE}/seller/withdraw`, {
+          method: 'POST',
+          body: JSON.stringify({
+            amount,
+            bank_name: 'BCA',
+            account_number: '8820-9912-3401',
+            account_holder: 'Rian Hendrawan'
+          })
+        });
+        const json = await res.json();
+        if (json.success) {
+          showToast(json.message);
+          closeWithdrawModal();
+          loadDashboard();
+        } else {
+          showToast(json.message, true);
+        }
+      } catch (err) {
+        showToast('Gagal memproses penarikan: ' + err.message, true);
+      }
+    }
+
+    // Profile Settings
+    async function loadStoreProfile() {
+      try {
+        const res = await authFetch(`${API_BASE}/seller/profile`);
+        const json = await res.json();
+        if (!json.success) return;
+        storeData = json.data.store;
+        const user = json.data.user;
+
+        document.getElementById('topStoreName').textContent = storeData.name;
+        document.getElementById('dashGreeting').textContent = `Toko ${storeData.name}`;
+        document.getElementById('dashStoreDesc').textContent = storeData.description || 'Pusat belanja resmi terpercaya.';
+        document.getElementById('topSellerName').textContent = user.name;
+        if (storeData.logoUrl) {
+          document.getElementById('topSellerAvatar').src = storeData.logoUrl;
+        }
+
+        document.getElementById('settingStoreName').value = storeData.name || '';
+        document.getElementById('settingStoreDesc').value = storeData.description || '';
+        document.getElementById('settingOriginCity').value = storeData.originCity || 'Jakarta Selatan';
+        document.getElementById('settingLogoUrl').value = storeData.logoUrl || '';
+        document.getElementById('settingAddress').value = storeData.address || '';
+      } catch (e) {
+        console.error('Error loading profile:', e);
+      }
+    }
+
+    async function saveStoreSettings(e) {
+      e.preventDefault();
+      const name = document.getElementById('settingStoreName').value;
+      const desc = document.getElementById('settingStoreDesc').value;
+      const city = document.getElementById('settingOriginCity').value;
+      const logo = document.getElementById('settingLogoUrl').value;
+      const addr = document.getElementById('settingAddress').value;
+
+      try {
+        const res = await authFetch(`${API_BASE}/seller/profile`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            name,
+            description: desc,
+            origin_city: city,
+            logo_url: logo,
+            address: addr,
+          })
+        });
+        const json = await res.json();
+        if (json.success) {
+          showToast(json.message);
+          loadStoreProfile();
+        } else {
+          showToast(json.message, true);
+        }
+      } catch (err) {
+        showToast('Gagal menyimpan profil: ' + err.message, true);
+      }
+    }
+
+    async function initSellerApp() {
+      await loadStoreProfile();
+      await loadDashboard();
+      await loadProducts();
+      await loadOrders();
+    }
+
+    // Auto-init on load
+    window.addEventListener('DOMContentLoaded', () => {
+      initSellerApp();
+    });
+  </script>
+</body>
+</html>

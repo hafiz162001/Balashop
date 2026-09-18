@@ -49,6 +49,25 @@ app.get('/demo.html', (req, res) => {
   return res.status(404).json({ error: 'demo.html not found' });
 });
 
+// Serve Seller Center Portal
+const serveSellerCenter = (req, res) => {
+  const sellerPath = findStaticFile([
+    '../static/seller.html',
+    'static/seller.html',
+    'backend/static/seller.html',
+    '../../backend/static/seller.html',
+    '../public/seller.html',
+    'public/seller.html'
+  ]);
+  if (sellerPath) {
+    return res.sendFile(sellerPath);
+  }
+  return res.status(404).json({ error: 'seller.html not found' });
+};
+
+app.get('/seller.html', serveSellerCenter);
+app.get('/seller', serveSellerCenter);
+
 app.get('/ecommerce_api_collection.json', (req, res) => {
   const postmanPath = findStaticFile([
     '../ecommerce_api_collection.json',
@@ -69,6 +88,7 @@ app.get('/', (req, res) => {
     version: '1.0.0',
     runtime: 'Node.js / Express (Vercel Serverless Ready)',
     interactive_demo: '/demo.html',
+    seller_center: '/seller.html',
     api_v1: '/api/v1',
     datadog_apm: Boolean(process.env.DD_API_KEY),
   });

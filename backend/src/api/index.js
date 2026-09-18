@@ -6,6 +6,7 @@ import checkoutRouter from './checkout.js';
 import ordersRouter from './orders.js';
 import paymentsRouter from './payments.js';
 import adminRouter from './admin.js';
+import sellerRouter from './seller.js';
 
 const apiRouter = Router();
 
@@ -16,6 +17,7 @@ apiRouter.use('/checkout', checkoutRouter);
 apiRouter.use('/orders', ordersRouter);
 apiRouter.use('/payments', paymentsRouter);
 apiRouter.use('/admin', adminRouter);
+apiRouter.use('/seller', sellerRouter);
 
 apiRouter.get('/', (req, res) => {
   res.json({
@@ -23,6 +25,7 @@ apiRouter.get('/', (req, res) => {
     message: 'E-Commerce Combo REST API v1 is online and ready.',
     version: '1.0.0',
     interactive_demo: '/demo.html',
+    seller_center: '/seller.html',
     postman_collection: '/ecommerce_api_collection.json',
     endpoints: {
       auth: '/api/v1/auth',
@@ -31,6 +34,8 @@ apiRouter.get('/', (req, res) => {
       checkout: '/api/v1/checkout',
       orders: '/api/v1/orders',
       payments: '/api/v1/payments',
+      admin: '/api/v1/admin',
+      seller: '/api/v1/seller',
     },
   });
 });

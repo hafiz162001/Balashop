@@ -54,3 +54,26 @@ export function requireAdmin(req, res, next) {
     }
   });
 }
+
+export function requireSeller(req, res, next) {
+  authenticateToken(req, res, async () => {
+    if (req.user && (req.user.role === 'seller' || req.user.role === 'admin')) {
+      try {
+        // Attach store if exists
+        const store = await prisma.store.findUnique({
+          where: { userId: req.user.id },
+        });
+        req.store = store;
+        next();
+      } catch (err) {
+        next();
+      }
+    } else {
+      res.status(403).json({
+        success: false,
+        message: 'Akses ditolak: Memerlukan akun Mitra Penjual (Seller).',
+      });
+    }
+  });
+}
+

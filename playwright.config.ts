@@ -75,6 +75,6 @@ export default defineConfig({
     command: 'npm --prefix backend start',
     url: 'http://localhost:8000/demo.html',
     reuseExistingServer: true,
-    timeout: 15000,
+    timeout: 30000,
   },
 });

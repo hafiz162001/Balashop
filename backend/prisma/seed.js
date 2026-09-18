@@ -52,6 +52,41 @@ export async function seedDatabase() {
     });
   }
 
+  // Seller User & Store
+  let sellerUser = await prisma.user.findUnique({ where: { email: 'seller@ecommerce.com' } });
+  if (!sellerUser) {
+    sellerUser = await prisma.user.create({
+      data: {
+        name: 'Rian Hendrawan (Seller)',
+        email: 'seller@ecommerce.com',
+        phoneNumber: '081388776655',
+        avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200',
+        role: 'seller',
+        passwordHash: hashPassword('password123'),
+      },
+    });
+    console.log('[Seed] Created Seller User: Rian Hendrawan');
+  }
+
+  let techStore = await prisma.store.findUnique({ where: { slug: 'tech-official-store' } });
+  if (!techStore) {
+    techStore = await prisma.store.create({
+      data: {
+        userId: sellerUser.id,
+        name: 'Tech Official Store',
+        slug: 'tech-official-store',
+        description: 'Pusat periferal gaming, komputer, dan perangkat audio original bergaransi resmi.',
+        logoUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=200',
+        bannerUrl: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1200',
+        originCity: 'Jakarta Selatan',
+        address: 'Jl. Sudirman No. 45, Jakarta Selatan',
+        balance: 2450000.0,
+        status: 'active',
+      },
+    });
+    console.log('[Seed] Created Store: Tech Official Store');
+  }
+
   // 2. Categories
   const categoriesData = [
     {
@@ -139,10 +174,15 @@ export async function seedDatabase() {
   for (const prod of productsData) {
     const existing = await prisma.product.findUnique({ where: { slug: prod.slug } });
     if (!existing) {
-      await prisma.product.create({ data: prod });
+      await prisma.product.create({ data: { ...prod, storeId: techStore.id } });
+    } else if (!existing.storeId) {
+      await prisma.product.update({
+        where: { id: existing.id },
+        data: { storeId: techStore.id },
+      });
     }
   }
-  console.log('[Seed] Products verified');
+  console.log('[Seed] Products verified & linked to Tech Official Store');
 
   // 4. Vouchers
   const now = new Date();

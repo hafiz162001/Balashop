@@ -19,8 +19,28 @@ model User {
   passwordHash String   @map("password_hash")
   createdAt    DateTime @default(now()) @map("created_at")
   orders       Order[]
+  store        Store?
 
   @@map("users")
+}
+
+model Store {
+  id          Int       @id @default(autoincrement())
+  userId      Int       @unique @map("user_id")
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  slug        String    @unique
+  description String?
+  logoUrl     String?   @map("logo_url")
+  bannerUrl   String?   @map("banner_url")
+  originCity  String    @default("Jakarta") @map("origin_city")
+  address     String?
+  balance     Float     @default(0.0)
+  status      String    @default("active") // 'active' | 'pending' | 'suspended'
+  createdAt   DateTime  @default(now()) @map("created_at")
+  products    Product[]
+
+  @@map("stores")
 }
 
 model Category {
@@ -37,6 +57,8 @@ model Category {
 
 model Product {
   id           Int         @id @default(autoincrement())
+  storeId      Int?        @map("store_id")
+  store        Store?      @relation(fields: [storeId], references: [id])
   categoryId   Int?        @map("category_id")
   category     Category?   @relation(fields: [categoryId], references: [id])
   name         String

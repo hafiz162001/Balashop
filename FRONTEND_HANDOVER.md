@@ -578,3 +578,31 @@ apiClient.interceptors.response.use(
   }
 );
 ```
+
+---
+
+## 🏪 8. Endpoint Khusus Mitra Penjual (Seller Center API)
+
+Untuk membangun aplikasi atau portal penjual (Seller Center), gunakan rute `/api/v1/seller/*` dengan menyertakan token akun yang memiliki role `seller` atau `admin`.
+
+### Akun Demo Mitra Penjual:
+- **Email:** `seller@ecommerce.com`
+- **Password:** `password123`
+- **Toko Terdaftar:** `Tech Official Store`
+- **Web Portal Live:** `http://localhost:8000/seller.html`
+
+### Daftar Endpoint Seller:
+| Method | Endpoint | Deskripsi |
+| :--- | :--- | :--- |
+| `GET` | `/api/v1/seller/profile` | Profil toko & data user penjual |
+| `PUT` | `/api/v1/seller/profile` | Update nama, deskripsi, logo, alamat toko |
+| `GET` | `/api/v1/seller/dashboard` | Statistik omset, pesanan baru, produk aktif, saldo |
+| `GET` | `/api/v1/seller/products` | Katalog produk milik toko |
+| `POST` | `/api/v1/seller/products` | Tambah produk baru ke toko |
+| `PUT` | `/api/v1/seller/products/:id` | Update harga, stok, foto produk |
+| `DELETE` | `/api/v1/seller/products/:id` | Nonaktifkan produk dari etalase |
+| `GET` | `/api/v1/seller/orders` | Daftar pesanan masuk untuk produk toko |
+| `PUT` | `/api/v1/seller/orders/:id/process` | Konfirmasi dan proses pesanan |
+| `PUT` | `/api/v1/seller/orders/:id/ship` | Input nomor resi & kirim paket |
+| `POST` | `/api/v1/seller/withdraw` | Ajukan penarikan saldo penjualan ke bank |
+
