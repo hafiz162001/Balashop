@@ -63,7 +63,18 @@ router.post('/register', async (req, res) => {
 
 // POST /api/v1/auth/login
 router.post('/login', async (req, res) => {
-  const { email, password } = req.body;
+  const { email, password } = req.body || {};
+
+  if (!email || !password) {
+    return res.status(422).json({
+      success: false,
+      message: 'Validasi data gagal.',
+      errors: {
+        email: !email ? ['Email wajib diisi.'] : [],
+        password: !password ? ['Password wajib diisi.'] : [],
+      },
+    });
+  }
 
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user || !verifyPassword(password, user.passwordHash)) {
@@ -113,9 +124,19 @@ router.get('/me', authenticateToken, (req, res) => {
 // PUT /api/v1/auth/profile
 router.put('/profile', authenticateToken, async (req, res) => {
   try {
-    const { name, phone_number, avatar_url } = req.body;
+    const { name, phone_number, avatar_url } = req.body || {};
     const updateData = {};
-    if (name !== undefined) updateData.name = name;
+    if (name !== undefined) {
+      const trimmedName = String(name).trim();
+      if (!trimmedName) {
+        return res.status(422).json({
+          success: false,
+          message: 'Validasi data gagal.',
+          errors: { name: ['Nama tidak boleh kosong.'] },
+        });
+      }
+      updateData.name = trimmedName;
+    }
     if (phone_number !== undefined) updateData.phoneNumber = phone_number;
     if (avatar_url !== undefined) updateData.avatarUrl = avatar_url;
 

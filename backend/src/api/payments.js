@@ -27,7 +27,7 @@ router.post('/midtrans/notification', async (req, res) => {
     signatureKey,
   });
 
-  const isSimulated = !signatureKey && (transactionId?.includes('sim') || !process.env.MIDTRANS_IS_PRODUCTION);
+  const isSimulated = !signatureKey && (transactionId?.includes('sim') || !midtransService.isProduction);
 
   if (!isValidSignature && !isSimulated) {
     return res.status(400).json({

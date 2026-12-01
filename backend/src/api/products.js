@@ -55,8 +55,8 @@ router.get('/', async (req, res) => {
   if (search && search.trim()) {
     const q = search.trim();
     where.OR = [
-      { name: { contains: q } },
-      { description: { contains: q } },
+      { name: { contains: q, mode: 'insensitive' } },
+      { description: { contains: q, mode: 'insensitive' } },
     ];
   }
 
@@ -79,11 +79,13 @@ router.get('/', async (req, res) => {
     }
   }
 
-  if (min_price !== undefined) {
-    where.price = { ...(where.price || {}), gte: parseFloat(min_price) };
+  const parsedMinPrice = min_price !== undefined && min_price !== '' ? parseFloat(min_price) : NaN;
+  if (!Number.isNaN(parsedMinPrice)) {
+    where.price = { ...(where.price || {}), gte: parsedMinPrice };
   }
-  if (max_price !== undefined) {
-    where.price = { ...(where.price || {}), lte: parseFloat(max_price) };
+  const parsedMaxPrice = max_price !== undefined && max_price !== '' ? parseFloat(max_price) : NaN;
+  if (!Number.isNaN(parsedMaxPrice)) {
+    where.price = { ...(where.price || {}), lte: parsedMaxPrice };
   }
 
   let orderBy = { createdAt: 'desc' };

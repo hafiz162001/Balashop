@@ -47,6 +47,11 @@ export async function calculatePricing(items, voucherCode = null, city = 'Jakart
       err.status = 404;
       throw err;
     }
+    if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
+      const err = new Error(`Jumlah (quantity) untuk '${prod.name}' harus berupa bilangan bulat positif.`);
+      err.status = 422;
+      throw err;
+    }
     subtotal += prod.price * item.quantity;
     totalWeight += prod.weightGrams * item.quantity;
   }
@@ -105,6 +110,12 @@ export async function processCheckout({
 }) {
   if (!items || items.length === 0) {
     const err = new Error('Keranjang belanja kosong.');
+    err.status = 422;
+    throw err;
+  }
+
+  if (!shippingAddress || typeof shippingAddress !== 'object' || !shippingAddress.city) {
+    const err = new Error('Alamat pengiriman (termasuk kota) wajib diisi.');
     err.status = 422;
     throw err;
   }
