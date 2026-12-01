@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { prisma } from '../db/prisma.js';
 import { authenticateToken } from '../middleware/auth.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
 
 const router = Router();
 
@@ -47,7 +48,7 @@ export function formatOrder(order) {
 }
 
 // GET /api/v1/orders
-router.get('/', authenticateToken, async (req, res) => {
+router.get('/', authenticateToken, asyncHandler(async (req, res) => {
   const orders = await prisma.order.findMany({
     where: { userId: req.user.id },
     orderBy: { createdAt: 'desc' },
@@ -61,10 +62,10 @@ router.get('/', authenticateToken, async (req, res) => {
     success: true,
     data: orders.map(formatOrder),
   });
-});
+}));
 
 // GET /api/v1/orders/:orderNumber
-router.get('/:orderNumber', authenticateToken, async (req, res) => {
+router.get('/:orderNumber', authenticateToken, asyncHandler(async (req, res) => {
   const { orderNumber } = req.params;
   const order = await prisma.order.findUnique({
     where: { orderNumber },
@@ -92,6 +93,76 @@ router.get('/:orderNumber', authenticateToken, async (req, res) => {
     success: true,
     data: formatOrder(order),
   });
-});
+}));
+
+// POST /api/v1/orders/:orderNumber/cancel
+router.post('/:orderNumber/cancel', authenticateToken, asyncHandler(async (req, res) => {
+  const { orderNumber } = req.params;
+  const order = await prisma.order.findUnique({
+    where: { orderNumber },
+    include: { items: true, payment: true },
+  });
+
+  if (!order) {
+    return res.status(404).json({
+      success: false,
+      message: `Pesanan ${orderNumber} tidak ditemukan.`,
+    });
+  }
+
+  if (order.userId !== req.user.id && req.user.role !== 'admin') {
+    return res.status(403).json({
+      success: false,
+      message: 'Akses ditolak: Anda bukan pemilik pesanan ini.',
+    });
+  }
+
+  if (order.status !== 'pending') {
+    return res.status(422).json({
+      success: false,
+      message: `Pesanan berstatus '${order.status}' tidak dapat dibatalkan.`,
+    });
+  }
+
+  const updatedOrder = await prisma.$transaction(async (tx) => {
+    for (const item of order.items) {
+      await tx.product.update({
+        where: { id: item.productId },
+        data: { stock: { increment: item.quantity } },
+      });
+    }
+
+    if (order.payment) {
+      await tx.payment.update({
+        where: { id: order.payment.id },
+        data: { transactionStatus: 'cancel' },
+      });
+    }
+
+    const updated = await tx.order.update({
+      where: { id: order.id },
+      data: { status: 'cancelled' },
+      include: { items: true, payment: true },
+    });
+
+    await tx.notification.create({
+      data: {
+        userId: order.userId,
+        title: 'Pesanan Dibatalkan',
+        message: `Pesanan ${order.orderNumber} telah dibatalkan dan stok produk dikembalikan.`,
+        type: 'order',
+        metadata: JSON.stringify({ order_number: order.orderNumber }),
+      },
+    });
+
+    return updated;
+  });
+
+  return res.json({
+    success: true,
+    message: `Pesanan ${orderNumber} berhasil dibatalkan.`,
+    data: formatOrder(updatedOrder),
+  });
+}));
 
 export default router;

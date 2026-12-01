@@ -1,8 +1,24 @@
 import crypto from 'crypto';
 import { prisma } from '../db/prisma.js';
 import { midtransService } from '../core/midtrans.js';
+import { formatOrder } from '../api/orders.js';
+
+export const ALLOWED_COURIERS = ['jne', 'sicepat', 'jnt', 'pos', 'tiki'];
+
+export function validateCourier(courier) {
+  const normalized = (courier || 'jne').toString().trim().toLowerCase();
+  if (!ALLOWED_COURIERS.includes(normalized)) {
+    const err = new Error(
+      `Kurir '${courier}' tidak valid. Pilihan kurir yang tersedia: ${ALLOWED_COURIERS.join(', ')}.`
+    );
+    err.status = 422;
+    throw err;
+  }
+  return normalized;
+}
 
 export function calculateShipping(totalWeightGrams, city = 'Jakarta', courier = 'jne') {
+  const normalizedCourier = validateCourier(courier);
   const weightKg = Math.max(1, Math.ceil(totalWeightGrams / 1000));
   let baseRate = 10000;
   const cityLower = (city || '').toLowerCase();
@@ -18,19 +34,21 @@ export function calculateShipping(totalWeightGrams, city = 'Jakarta', courier = 
   }
 
   const cost = baseRate * weightKg;
-  const serviceName = `${(courier || 'JNE').toUpperCase()} Regular`;
-  return { cost, serviceName, weightGrams: totalWeightGrams };
+  const serviceName = `${normalizedCourier.toUpperCase()} Regular`;
+  return { cost, serviceName, weightGrams: totalWeightGrams, courier: normalizedCourier };
 }
 
-export async function calculatePricing(items, voucherCode = null, city = 'Jakarta', courier = 'jne') {
-  if (!items || items.length === 0) {
+export async function calculatePricing(items, voucherCode = null, city = 'Jakarta', courier = 'jne', db = prisma) {
+  if (!items || !Array.isArray(items) || items.length === 0) {
     const error = new Error('Keranjang belanja kosong.');
     error.status = 422;
     throw error;
   }
 
+  const normalizedCourier = validateCourier(courier);
+
   const productIds = items.map((it) => it.product_id || it.productId);
-  const products = await prisma.product.findMany({
+  const products = await db.product.findMany({
     where: { id: { in: productIds }, isActive: true },
   });
 
@@ -57,41 +75,54 @@ export async function calculatePricing(items, voucherCode = null, city = 'Jakart
   }
 
   let discountAmount = 0;
-  if (voucherCode) {
-    const code = voucherCode.trim().toUpperCase();
+  let voucherApplied = false;
+  let voucherMessage = null;
+
+  if (voucherCode && String(voucherCode).trim()) {
+    const code = String(voucherCode).trim().toUpperCase();
     const now = new Date();
-    const voucher = await prisma.voucher.findFirst({
+    const voucher = await db.voucher.findFirst({
       where: { code, isActive: true },
     });
 
-    if (voucher) {
-      const isValidFrom = !voucher.validFrom || voucher.validFrom <= now;
-      const isValidUntil = !voucher.validUntil || voucher.validUntil >= now;
-
-      if (isValidFrom && isValidUntil && voucher.usedCount < voucher.quota && subtotal >= voucher.minSpend) {
-        if (voucher.discountType === 'percentage') {
-          let discount = (voucher.value / 100) * subtotal;
-          if (voucher.maxDiscount) {
-            discount = Math.min(discount, voucher.maxDiscount);
-          }
-          discountAmount = discount;
-        } else if (voucher.discountType === 'fixed') {
-          discountAmount = Math.min(voucher.value, subtotal);
+    if (!voucher) {
+      voucherMessage = `Kode voucher '${code}' tidak ditemukan atau tidak aktif.`;
+    } else if (voucher.validFrom && voucher.validFrom > now) {
+      voucherMessage = `Voucher '${code}' belum mulai berlaku.`;
+    } else if (voucher.validUntil && voucher.validUntil < now) {
+      voucherMessage = `Voucher '${code}' sudah kedaluwarsa.`;
+    } else if (voucher.usedCount >= voucher.quota) {
+      voucherMessage = `Kuota voucher '${code}' sudah habis.`;
+    } else if (subtotal < voucher.minSpend) {
+      voucherMessage = `Minimal belanja Rp${Math.round(voucher.minSpend).toLocaleString('id-ID')} untuk menggunakan voucher '${code}'.`;
+    } else {
+      if (voucher.discountType === 'percentage') {
+        let discount = (voucher.value / 100) * subtotal;
+        if (voucher.maxDiscount) {
+          discount = Math.min(discount, voucher.maxDiscount);
         }
+        discountAmount = discount;
+      } else if (voucher.discountType === 'fixed') {
+        discountAmount = Math.min(voucher.value, subtotal);
       }
+      voucherApplied = discountAmount > 0;
+      voucherMessage = voucherApplied ? `Voucher '${code}' berhasil diterapkan.` : null;
     }
   }
 
-  const shipping = calculateShipping(totalWeight, city, courier);
+  const shipping = calculateShipping(totalWeight, city, normalizedCourier);
   const totalAmount = Math.max(0, subtotal - discountAmount) + shipping.cost;
 
   return {
     subtotal,
     discount_amount: discountAmount,
+    voucher_applied: voucherApplied,
+    voucher_message: voucherMessage,
     shipping: {
       cost: shipping.cost,
       service: shipping.serviceName,
       weight_grams: totalWeight,
+      courier: normalizedCourier,
     },
     total_amount: totalAmount,
   };
@@ -108,7 +139,7 @@ export async function processCheckout({
   courier = 'jne',
   notes = null,
 }) {
-  if (!items || items.length === 0) {
+  if (!items || !Array.isArray(items) || items.length === 0) {
     const err = new Error('Keranjang belanja kosong.');
     err.status = 422;
     throw err;
@@ -119,6 +150,8 @@ export async function processCheckout({
     err.status = 422;
     throw err;
   }
+
+  const normalizedCourier = validateCourier(courier);
 
   return await prisma.$transaction(async (tx) => {
     const productIds = items.map((it) => it.product_id || it.productId);
@@ -138,6 +171,11 @@ export async function processCheckout({
         err.status = 404;
         throw err;
       }
+      if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
+        const err = new Error(`Jumlah (quantity) untuk '${prod.name}' harus berupa bilangan bulat positif.`);
+        err.status = 422;
+        throw err;
+      }
       if (prod.stock < item.quantity) {
         const err = new Error(`Stok untuk '${prod.name}' tidak mencukupi (sisa: ${prod.stock}).`);
         err.status = 400;
@@ -145,8 +183,8 @@ export async function processCheckout({
       }
     }
 
-    // Calculate pricing
-    const pricing = await calculatePricing(items, voucherCode, shippingAddress.city, courier);
+    // Calculate pricing inside transaction
+    const pricing = await calculatePricing(items, voucherCode, shippingAddress.city, normalizedCourier, tx);
     const { subtotal, discount_amount: discountAmount, total_amount: totalAmount } = pricing;
     const shippingCost = pricing.shipping.cost;
 
@@ -168,7 +206,7 @@ export async function processCheckout({
         shippingCost,
         totalAmount,
         shippingAddress: JSON.stringify(shippingAddress),
-        courier,
+        courier: normalizedCourier,
         notes,
         expiresAt,
       },
@@ -209,7 +247,7 @@ export async function processCheckout({
     // Increment voucher used count
     if (voucherCode && discountAmount > 0) {
       const voucher = await tx.voucher.findFirst({
-        where: { code: voucherCode.trim().toUpperCase() },
+        where: { code: String(voucherCode).trim().toUpperCase() },
       });
       if (voucher) {
         await tx.voucher.update({
@@ -224,7 +262,7 @@ export async function processCheckout({
         id: 'SHIPPING',
         price: Math.round(shippingCost),
         quantity: 1,
-        name: `Ongkos Kirim (${courier.toUpperCase()})`,
+        name: `Ongkos Kirim (${normalizedCourier.toUpperCase()})`,
       });
     }
     if (discountAmount > 0) {
@@ -258,7 +296,7 @@ export async function processCheckout({
     });
 
     // Create Payment Record
-    const payment = await tx.payment.create({
+    await tx.payment.create({
       data: {
         orderId: order.id,
         grossAmount: totalAmount,
@@ -269,17 +307,22 @@ export async function processCheckout({
       },
     });
 
-    return {
-      order_number: order.orderNumber,
-      status: order.status,
-      subtotal: order.subtotal,
-      discount_amount: order.discountAmount,
-      shipping_cost: order.shippingCost,
-      total_amount: order.totalAmount,
-      payment_info: {
-        snap_token: payment.snapToken,
-        redirect_url: payment.snapRedirectUrl,
+    // Create Notification for user
+    await tx.notification.create({
+      data: {
+        userId,
+        title: 'Pesanan Berhasil Dibuat',
+        message: `Pesanan ${orderNumber} sebesar Rp${Math.round(totalAmount).toLocaleString('id-ID')} menunggu pembayaran.`,
+        type: 'order',
+        metadata: JSON.stringify({ order_number: orderNumber }),
       },
-    };
+    });
+
+    const fullOrder = await tx.order.findUnique({
+      where: { id: order.id },
+      include: { items: true, payment: true },
+    });
+
+    return formatOrder(fullOrder);
   });
 }

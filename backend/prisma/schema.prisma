@@ -17,9 +17,14 @@ model User {
   avatarUrl    String?  @map("avatar_url")
   role         String   @default("customer")
   passwordHash String   @map("password_hash")
-  createdAt    DateTime @default(now()) @map("created_at")
-  orders       Order[]
-  store        Store?
+  createdAt     DateTime       @default(now()) @map("created_at")
+  orders        Order[]
+  store         Store?
+  addresses     Address[]
+  notifications Notification[]
+  reviews       Review[]
+  cartItems     CartItem[]
+  wallet        Wallet?
 
   @@map("users")
 }
@@ -72,6 +77,8 @@ model Product {
   isActive     Boolean     @default(true) @map("is_active")
   createdAt    DateTime    @default(now()) @map("created_at")
   orderItems   OrderItem[]
+  reviews      Review[]
+  cartItems    CartItem[]
 
   @@map("products")
 }
@@ -143,4 +150,89 @@ model Payment {
   createdAt         DateTime  @default(now()) @map("created_at")
 
   @@map("payments")
+}
+
+model Address {
+  id            Int      @id @default(autoincrement())
+  userId        Int      @map("user_id")
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label         String   @default("Rumah")
+  recipientName String   @map("recipient_name")
+  phone         String
+  addressLine   String   @map("address_line")
+  city          String
+  postalCode    String   @map("postal_code")
+  isDefault     Boolean  @default(false) @map("is_default")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@map("addresses")
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  type      String   @default("info") // 'order' | 'payment' | 'promo' | 'info'
+  isRead    Boolean  @default(false) @map("is_read")
+  metadata  String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("notifications")
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  productId Int      @map("product_id")
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  userId    Int      @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("reviews")
+}
+
+model CartItem {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId Int      @map("product_id")
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([userId, productId])
+  @@map("cart_items")
+}
+
+model Wallet {
+  id              Int                 @id @default(autoincrement())
+  userId          Int                 @unique @map("user_id")
+  user            User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  balance         Float               @default(0.0)
+  coins           Int                 @default(0)
+  lastCoinClaimAt DateTime?           @map("last_coin_claim_at")
+  createdAt       DateTime            @default(now()) @map("created_at")
+  updatedAt       DateTime            @updatedAt @map("updated_at")
+  transactions    WalletTransaction[]
+
+  @@map("wallets")
+}
+
+model WalletTransaction {
+  id          Int      @id @default(autoincrement())
+  walletId    Int      @map("wallet_id")
+  wallet      Wallet   @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  type        String   // 'topup' | 'qris_pay' | 'coin_claim' | 'cashback'
+  amount      Float    @default(0.0)
+  coins       Int      @default(0)
+  description String
+  referenceId String?  @map("reference_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("wallet_transactions")
 }

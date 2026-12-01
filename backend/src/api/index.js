@@ -7,6 +7,11 @@ import ordersRouter from './orders.js';
 import paymentsRouter from './payments.js';
 import adminRouter from './admin.js';
 import sellerRouter from './seller.js';
+import vouchersRouter from './vouchers.js';
+import addressesRouter from './addresses.js';
+import notificationsRouter from './notifications.js';
+import cartRouter from './cart.js';
+import walletRouter from './wallet.js';
 
 const apiRouter = Router();
 
@@ -16,6 +21,11 @@ apiRouter.use('/categories', categoriesRouter);
 apiRouter.use('/checkout', checkoutRouter);
 apiRouter.use('/orders', ordersRouter);
 apiRouter.use('/payments', paymentsRouter);
+apiRouter.use('/vouchers', vouchersRouter);
+apiRouter.use('/addresses', addressesRouter);
+apiRouter.use('/notifications', notificationsRouter);
+apiRouter.use('/cart', cartRouter);
+apiRouter.use('/wallet', walletRouter);
 apiRouter.use('/admin', adminRouter);
 apiRouter.use('/seller', sellerRouter);
 
@@ -34,6 +44,11 @@ apiRouter.get('/', (req, res) => {
       checkout: '/api/v1/checkout',
       orders: '/api/v1/orders',
       payments: '/api/v1/payments',
+      vouchers: '/api/v1/vouchers',
+      addresses: '/api/v1/addresses',
+      notifications: '/api/v1/notifications',
+      cart: '/api/v1/cart',
+      wallet: '/api/v1/wallet',
       admin: '/api/v1/admin',
       seller: '/api/v1/seller',
     },

@@ -1,12 +1,13 @@
 import { Router } from 'express';
 import { prisma } from '../db/prisma.js';
 import { midtransService } from '../core/midtrans.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
 
 const router = Router();
 
 // POST /api/v1/payments/midtrans/notification
-router.post('/midtrans/notification', async (req, res) => {
-  const notification = req.body;
+router.post('/midtrans/notification', asyncHandler(async (req, res) => {
+  const notification = req.body || {};
   const {
     order_id: orderId,
     status_code: statusCode,
@@ -18,20 +19,24 @@ router.post('/midtrans/notification', async (req, res) => {
     payment_type: paymentType,
   } = notification;
 
-  // In production, signature verification is strictly enforced.
-  // In development/simulation, allow if signatureKey matches OR is simulation test
-  const isValidSignature = midtransService.verifySignature({
-    orderId,
-    statusCode,
-    grossAmount,
-    signatureKey,
-  });
+  if (!orderId) {
+    return res.status(422).json({
+      success: false,
+      message: 'order_id wajib diisi.',
+    });
+  }
 
-  const isSimulated = !signatureKey && (transactionId?.includes('sim') || !midtransService.isProduction);
+  // In production, signature_key verification is strictly enforced.
+  // If signature_key is supplied in any environment, always verify it.
+  // In non-production/sandbox, allow simulation when signature_key is omitted.
+  const isValidSignature = signatureKey
+    ? midtransService.verifySignature({ orderId, statusCode, grossAmount, signatureKey })
+    : false;
+  const isSimulated = !midtransService.isProduction && !signatureKey;
 
   if (!isValidSignature && !isSimulated) {
     return res.status(400).json({
-      status: 'error',
+      success: false,
       message: 'Signature Key Midtrans tidak valid.',
     });
   }
@@ -43,7 +48,7 @@ router.post('/midtrans/notification', async (req, res) => {
 
   if (!order) {
     return res.status(404).json({
-      status: 'error',
+      success: false,
       message: `Pesanan ${orderId} tidak ditemukan.`,
     });
   }
@@ -89,7 +94,6 @@ router.post('/midtrans/notification', async (req, res) => {
     }
   }
 
-  // Update payment and order
   await prisma.payment.update({
     where: { id: payment.id },
     data: {
@@ -106,11 +110,30 @@ router.post('/midtrans/notification', async (req, res) => {
     data: { status: newOrderStatus },
   });
 
+  if (newOrderStatus !== order.status && ['paid', 'cancelled', 'expired'].includes(newOrderStatus)) {
+    await prisma.notification.create({
+      data: {
+        userId: order.userId,
+        title: newOrderStatus === 'paid' ? 'Pembayaran Berhasil' : 'Status Pembayaran Diperbarui',
+        message:
+          newOrderStatus === 'paid'
+            ? `Pembayaran untuk pesanan ${order.orderNumber} telah diterima.`
+            : `Pesanan ${order.orderNumber} berstatus ${newOrderStatus}.`,
+        type: 'payment',
+        metadata: JSON.stringify({ order_number: order.orderNumber, order_status: newOrderStatus }),
+      },
+    });
+  }
+
   return res.json({
-    status: 'success',
+    success: true,
     message: `Webhook processed for order ${order.orderNumber}`,
-    order_status: newOrderStatus,
+    data: {
+      order_number: order.orderNumber,
+      order_status: newOrderStatus,
+      transaction_status: txStatus,
+    },
   });
-});
+}));
 
 export default router;

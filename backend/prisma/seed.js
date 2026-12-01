@@ -184,9 +184,9 @@ export async function seedDatabase() {
   }
   console.log('[Seed] Products verified & linked to Tech Official Store');
 
-  // 4. Vouchers
-  const now = new Date();
-  const validUntil = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+  // 4. Vouchers (upsert / refresh active window so demo vouchers stay valid)
+  const validFrom = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const validUntil = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000);
   const vouchersData = [
     {
       code: 'FLASHDEAL',
@@ -196,7 +196,7 @@ export async function seedDatabase() {
       maxDiscount: 50000.0,
       quota: 100,
       usedCount: 0,
-      validFrom: new Date(Date.now() - 24 * 60 * 60 * 1000),
+      validFrom,
       validUntil,
       isActive: true,
     },
@@ -208,7 +208,7 @@ export async function seedDatabase() {
       maxDiscount: 50000.0,
       quota: 50,
       usedCount: 0,
-      validFrom: new Date(Date.now() - 24 * 60 * 60 * 1000),
+      validFrom,
       validUntil,
       isActive: true,
     },
@@ -218,9 +218,91 @@ export async function seedDatabase() {
     const existing = await prisma.voucher.findUnique({ where: { code: v.code } });
     if (!existing) {
       await prisma.voucher.create({ data: v });
+    } else {
+      await prisma.voucher.update({
+        where: { id: existing.id },
+        data: { validFrom, validUntil, isActive: true },
+      });
     }
   }
-  console.log('[Seed] Vouchers verified');
+  console.log('[Seed] Vouchers verified & refreshed');
+
+  // 5. Deactivate leftover automated test products if any
+  await prisma.product.updateMany({
+    where: {
+      OR: [
+        { name: { startsWith: 'Headset Wireless RGB Test-' } },
+        { slug: { contains: 'test-' } },
+      ],
+    },
+    data: { isActive: false },
+  });
+
+  // 6. Seed initial product reviews so rating & reviews_count are populated
+  const seededProducts = await prisma.product.findMany({
+    where: { slug: { in: productsData.map((p) => p.slug) } },
+    include: { _count: { select: { reviews: true } } },
+  });
+  for (const prod of seededProducts) {
+    if (prod._count.reviews === 0) {
+      await prisma.review.createMany({
+        data: [
+          {
+            productId: prod.id,
+            userId: customer.id,
+            rating: 5,
+            comment: 'Produk original, pengiriman cepat, dan kualitas sangat memuaskan!',
+          },
+          {
+            productId: prod.id,
+            userId: admin.id,
+            rating: 5,
+            comment: 'Sesuai deskripsi dan berfungsi dengan sangat baik.',
+          },
+        ],
+      });
+    }
+  }
+
+  // 7. Seed default address, welcome notification, and demo BalaPay wallet for customer
+  const addrCount = await prisma.address.count({ where: { userId: customer.id } });
+  if (addrCount === 0) {
+    await prisma.address.create({
+      data: {
+        userId: customer.id,
+        label: 'Rumah',
+        recipientName: customer.name,
+        phone: customer.phoneNumber || '081234567890',
+        addressLine: 'Jl. Jenderal Sudirman Kav. 52-53',
+        city: 'Jakarta Selatan',
+        postalCode: '12190',
+        isDefault: true,
+      },
+    });
+  }
+
+  const notifCount = await prisma.notification.count({ where: { userId: customer.id } });
+  if (notifCount === 0) {
+    await prisma.notification.create({
+      data: {
+        userId: customer.id,
+        title: 'Selamat Datang di Balashop!',
+        message: 'Gunakan kode voucher FLASHDEAL untuk mendapatkan diskon 20% hingga Rp50.000.',
+        type: 'promo',
+      },
+    });
+  }
+
+  const existingWallet = await prisma.wallet.findUnique({ where: { userId: customer.id } });
+  if (!existingWallet) {
+    await prisma.wallet.create({
+      data: {
+        userId: customer.id,
+        balance: 2500000.0,
+        coins: 500,
+      },
+    });
+  }
 }
 
 if (process.argv[1] && process.argv[1].includes('seed.js')) {
